@@ -52,7 +52,7 @@ DISTRIBUTION_TO_MODULE = {
 #: Structured files whose *values* must not name the scaffold source.
 STRUCTURED_IDENTITY_FILES = (
     "pyproject.toml",
-    "manuscript/config.yaml",
+    "docs/manuscript/config.yaml",
     "CITATION.cff",
     "codemeta.json",
     ".zenodo.json",
@@ -151,7 +151,7 @@ class TestDeclaredDependenciesMatchImports:
         declared = _declared_runtime_distributions()
         assert declared == {"pyyaml", "bond-api"}, (
             f"runtime dependencies changed to {sorted(declared)}; "
-            "update manuscript/05_experimental_setup.md §5.3 in the same commit."
+            "update docs/manuscript/05_experimental_setup.md §5.3 in the same commit."
         )
 
 

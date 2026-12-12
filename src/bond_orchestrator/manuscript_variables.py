@@ -1,8 +1,8 @@
-"""Manuscript ``{{TOKEN}}`` hydration from ``manuscript/config.yaml`` + mission report.
+"""Manuscript ``{{TOKEN}}`` hydration from ``docs/manuscript/config.yaml`` + mission report.
 
 Manuscript prose never hand-authors metrics: every numeric/identity token is
 injected here.  ``generate_variables`` reads the mission identity/parameters
-from ``manuscript/config.yaml`` and, when present, the consolidated mission
+from ``docs/manuscript/config.yaml`` and, when present, the consolidated mission
 report at ``output/data/mission_report.json`` (produced by
 ``scripts/run_mission.py``).  Strict mode (``require_outputs=True``) raises
 when the report is absent; ``--allow-draft`` falls back to ``"N/A"``.
@@ -26,8 +26,8 @@ REPORT_RELATIVE_PATH = Path("output") / "data" / "mission_report.json"
 
 
 def load_project_config(project_root: Path) -> dict[str, Any]:
-    """Load and return ``manuscript/config.yaml`` as a plain dict."""
-    config_path = project_root / "manuscript" / CONFIG_FILENAME
+    """Load and return ``docs/manuscript/config.yaml`` as a plain dict."""
+    config_path = project_root / "docs" / "manuscript" / CONFIG_FILENAME
     return cast(dict[str, Any], yaml.safe_load(config_path.read_text()))
 
 
@@ -35,7 +35,7 @@ def generate_variables(project_root: Path, require_outputs: bool = True) -> dict
     """Compute the full ``{TOKEN: value}`` mapping for the manuscript.
 
     Args:
-        project_root: Package root containing ``manuscript/`` and ``output/``.
+        project_root: Package root containing ``docs/manuscript/`` and ``output/``.
         require_outputs: When True, raise ``FileNotFoundError`` if the mission
             report is missing instead of using ``"N/A"`` fallbacks.
 

@@ -121,7 +121,7 @@ Every module in `src/bond_orchestrator/`, and what it computes:
 | `providers.py` | Deterministic reference providers: real classes implementing the real protocol with fixed specs. Used by the canned missions and the pure-core tests. |
 | `film_providers.py` | The adapter edge — binds REAL film packages written against the frozen `bond_api.MissionProvider` to the runner-side contract. Strict discovery; `bond_api` imported lazily. |
 | `provenance.py` | One `ProvenanceRecord` per executed step and per debrief; deterministic run id; `outcomes.json` + `provenance.csv` + full-report writers. |
-| `manuscript_variables.py` | The `{{TOKEN}}` map: identity/parameters from `manuscript/config.yaml` plus measured results (order, steps, verdicts, retries, stage plan, DAG hand-off edges) from the mission report. |
+| `manuscript_variables.py` | The `{{TOKEN}}` map: identity/parameters from `docs/manuscript/config.yaml` plus measured results (order, steps, verdicts, retries, stage plan, DAG hand-off edges) from the mission report. |
 | `cli.py` | Argument parsing and dispatch only: `run`, `plan`, `list`, plus the exit-code rule. |
 
 ```
@@ -219,7 +219,7 @@ uvx mypy src/
 - [`docs/output_conventions.md`](docs/output_conventions.md) — `output/` layout and regeneration
 - [`docs/_generated/COUNTS.md`](docs/_generated/COUNTS.md) — measured counts, coverage split, lint/type results
 - [`TODO.md`](TODO.md) — forward backlog + BOND-suite integration points
-- [`manuscript/`](manuscript/) — publication manuscript (identity: BOND-ORCHESTRATOR, codename DAG 00)
+- [`docs/manuscript/`](docs/manuscript/) — publication manuscript (identity: BOND-ORCHESTRATOR, codename DAG 00)
 
 ## License
 

@@ -26,7 +26,7 @@ the manuscript-variable pipeline (`scripts/generate_manuscript_variables.py`
 - Python: the supported floor is `requires-python = ">=3.10"`
   (`pyproject.toml`). The interpreter each gate run actually used is recorded
   alongside the measured results in
-  [`docs/_generated/COUNTS.md`](../docs/_generated/COUNTS.md) rather than
+  [`docs/_generated/COUNTS.md`](../_generated/COUNTS.md) rather than
   asserted here, so this section cannot drift from the machine that ran it.
 - `pytest` + `pytest-cov` for the enforced ≥90% line+branch coverage gate on
   `src/` (`pyproject.toml`: `fail_under = 90`, `branch = true`,

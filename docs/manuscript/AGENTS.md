@@ -6,7 +6,7 @@ version: "2.5.2"
 
 # Manuscript (`manuscript/`)
 
-Repository-wide agent rules live in [`../docs/agent_instructions.md`](../docs/agent_instructions.md).
+Repository-wide agent rules live in [`../agent_instructions.md`](../agent_instructions.md).
 This file covers **manuscript-specific** editing: file roles, `{{VARIABLE}}`
 token protocol, and the section modification workflow.
 
@@ -51,7 +51,7 @@ illustrates with literal placeholders).
 
 `src/bond_orchestrator/manuscript_variables.py` is the only manuscript-facing
 source module and stays infrastructure-free (stdlib + pyyaml). Scripts under
-`../scripts/` are thin wrappers.
+`../../scripts/` are thin wrappers.
 
 ## Section Modification Protocol
 

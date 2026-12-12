@@ -77,6 +77,6 @@ uvx mypy src/ scripts/
 | `vendor/bond-api/` | REQUIRED (recorded upstream copy of the `bond-api` protocol; `PROVENANCE.json` binds its bytes) |
 | `tests/` (all `test_*.py`) | REQUIRED (90% line+branch gate) |
 | `tests/conftest.py` | REQUIRED (path bootstrap + fixtures) |
-| `manuscript/config.yaml` + `manuscript/*.md` | REQUIRED (token cross-ref test) |
+| `docs/manuscript/config.yaml` + `docs/manuscript/*.md` | REQUIRED (token cross-ref test) |
 | `docs/` prose files | Convention (keep accurate; they gate nothing automatically) |
 | `output/` | Generated — never hand-edit |

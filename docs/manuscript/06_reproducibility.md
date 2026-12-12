@@ -71,4 +71,4 @@ gated and remains a review responsibility.
 For {{CONFIG_MISSION_NAME}} (version {{CONFIG_VERSION}}, first author
 {{CONFIG_FIRST_AUTHOR}}) the all-verdicts outcome was
 **{{RESULT_ALL_VERDICTS_PASS}}**. Live test counts and measured coverage are
-tracked in [`docs/_generated/COUNTS.md`](../docs/_generated/COUNTS.md).
+tracked in [`docs/_generated/COUNTS.md`](../_generated/COUNTS.md).

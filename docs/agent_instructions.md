@@ -42,7 +42,7 @@ uv run --extra dev pytest tests/ --cov=src --cov-fail-under=90 --cov-report=term
 
 If coverage drops, do not delete tests to make the number work — fix the gap.
 Live test count + current coverage percentage live in
-[`docs/_generated/COUNTS.md`](../docs/_generated/COUNTS.md) — do not hardcode
+[`docs/_generated/COUNTS.md`](_generated/COUNTS.md) — do not hardcode
 either number in prose.
 
 ---
@@ -141,8 +141,8 @@ grep -rnE "^(from|import) bond_api" src/bond_orchestrator/ || echo "Clean"
 - [`style_guide.md`](style_guide.md) governs `src/`, `scripts/`, `tests/`:
   mock prohibition, pure-core boundary, thin orchestrator, type hints, error
   messages.
-- [`manuscript/SYNTAX.md`](../manuscript/SYNTAX.md) governs
-  `manuscript/*.md`: `{{TOKEN}}` injection, `[@key]` Pandoc citations. Do not
+- [`manuscript/SYNTAX.md`](manuscript/SYNTAX.md) governs
+  `docs/manuscript/*.md`: `{{TOKEN}}` injection, `[@key]` Pandoc citations. Do not
   apply code-style rules to manuscript prose or manuscript syntax to Python.
 
 ---
