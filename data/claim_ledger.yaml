@@ -51,7 +51,7 @@ claims:
   - claim_id: retry-policy-default-attempts
     kind: number
     value: 1
-    source: projects/working/bond/bond-orchestrator/manuscript/config.yaml mission.retry.max_attempts
+    source: projects/working/bond/bond-orchestrator/docs/manuscript/config.yaml mission.retry.max_attempts
     source_tier: project_source
     freshness: active
-    artifact_path: manuscript/config.yaml
+    artifact_path: docs/manuscript/config.yaml

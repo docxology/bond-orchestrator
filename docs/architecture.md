@@ -39,7 +39,7 @@ Every module in `src/bond_orchestrator/`, and what it actually computes:
 | `providers.py` | Deterministic reference providers — real classes implementing the real protocol with fixed specs, used by the canned missions and by tests. Not mocks: no framework, no recorded expectations, real lifecycle logic. | `DeterministicProvider`, six film-named subclasses, `REFERENCE_PROVIDERS`, `get_provider` |
 | `film_providers.py` | The adapter edge: binds REAL film packages written against the frozen `bond_api.MissionProvider` to the runner-side contract. Strict discovery. | `FilmProviderAdapter`, `load_film_providers`, `load_mission_providers`, `FilmProviderError` |
 | `provenance.py` | One record per executed step and per debrief; deterministic run id; JSON + flat CSV writers; the full-report writer. | `ProvenanceRecord`, `derive_run_id`, `collect_outcome_records`, `write_outcome_records`, `write_mission_report` |
-| `manuscript_variables.py` | The `{{TOKEN}}` map: identity/mission parameters from `manuscript/config.yaml` plus measured results from `output/data/mission_report.json` (execution order, step count, verdicts, retries, stage plan, DAG hand-off edges). | `generate_variables`, `load_project_config`, `_stage_plan_tokens`, `_handoff_tokens` |
+| `manuscript_variables.py` | The `{{TOKEN}}` map: identity/mission parameters from `docs/manuscript/config.yaml` plus measured results from `output/data/mission_report.json` (execution order, step count, verdicts, retries, stage plan, DAG hand-off edges). | `generate_variables`, `load_project_config`, `_stage_plan_tokens`, `_handoff_tokens` |
 | `cli.py` | Argument parsing and command dispatch only — `run`, `plan`, `list` — plus the exit-code rule. | `build_parser`, `main`, `run_mission_command`, `plan_mission_command`, `list_missions_command`, `exit_code_for` |
 
 ## How the pieces compose
@@ -215,7 +215,7 @@ core stays liftable.
 ## Manuscript variables
 
 `src/bond_orchestrator/manuscript_variables.py::generate_variables()` reads
-`manuscript/config.yaml` (identity + mission parameters) and, when present,
+`docs/manuscript/config.yaml` (identity + mission parameters) and, when present,
 `output/data/mission_report.json` (measured results), producing the
 `{{TOKEN}}` map. Strict mode raises when the report is absent; `--allow-draft`
 uses `"N/A"` fallbacks. Prose never hand-authors metrics.

@@ -1,0 +1,38 @@
+# Manuscript — BOND-ORCHESTRATOR (DAG 00)
+
+Source templates for the BOND-ORCHESTRATOR (codename DAG 00) manuscript.
+
+## Sections
+
+| File | Contents |
+|---|---|
+| `00_abstract.md` | Abstract |
+| `01_introduction.md` | Introduction |
+| `02_methodology.md` | Methodology |
+| `03_results.md` | Results |
+| `04_conclusion.md` | Conclusion |
+| `05_experimental_setup.md` | Experimental setup |
+| `06_reproducibility.md` | Reproducibility |
+| `07_scope_and_related_work.md` | Scope and related work |
+| `99_references.md` | References |
+
+| File | Purpose |
+|---|---|
+| `config.yaml` | Identity, paper metadata, publication records, mission parameters |
+| `00_abstract.md` … `99_references.md` | Manuscript sections (Pandoc + `{{TOKEN}}` hydration) |
+| `references.bib` | BibTeX bibliography |
+| `preamble.md` | LaTeX preamble injected at PDF render time |
+| `SYNTAX.md` | Citation + token syntax reference |
+| `layer_contract.yaml` | Layer-boundary declaration for drift checks |
+
+Regeneration: `scripts/run_mission.py OPERATION_OMNIBUS` then
+`scripts/generate_manuscript_variables.py` (strict by default; `--allow-draft`
+for drafts). See [`AGENTS.md`](AGENTS.md) for the full protocol.
+
+## Generated output and fixture roles
+
+This repository has no `output/manuscript/` render tree and no
+`_template_resources/` fixture. The hydration script writes only the token map
+to `output/data/manuscript_variables.json`; the numbered sections here remain
+the maintained source and are rendered by the suite compendium build outside
+this package. Never treat a resolved copy as a source copy.

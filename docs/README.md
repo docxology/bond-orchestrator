@@ -26,7 +26,7 @@ Layer 3 mission DAG runner of the BOND suite.
 | New developers | [`../README.md`](../README.md) then [`architecture.md`](architecture.md) |
 | Film-provider authors | [`protocol.md`](protocol.md), then the binding section of [`architecture.md`](architecture.md) |
 | Test maintainers | [`testing_philosophy.md`](testing_philosophy.md) |
-| Manuscript editors | [`../manuscript/SYNTAX.md`](../manuscript/SYNTAX.md) |
+| Manuscript editors | [`manuscript/SYNTAX.md`](manuscript/SYNTAX.md); publication boundary in [`manuscript/MANUSCRIPT_STATUS.md`](manuscript/MANUSCRIPT_STATUS.md) |
 | Anyone quoting a number | [`_generated/COUNTS.md`](_generated/COUNTS.md) — never a figure typed into prose |
 
 ## The one rule this directory enforces on itself

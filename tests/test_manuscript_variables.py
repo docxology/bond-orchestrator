@@ -35,8 +35,8 @@ TOKEN_PATTERN = re.compile(r"\{\{([A-Z0-9_]+)\}\}")
 def _make_project(tmp_path: Path) -> Path:
     """A fake project root with a minimal manuscript/config.yaml."""
     project = tmp_path / "project"
-    (project / "manuscript").mkdir(parents=True)
-    (project / "manuscript" / "config.yaml").write_text(MINIMAL_CONFIG)
+    (project / "docs" / "manuscript").mkdir(parents=True)
+    (project / "docs" / "manuscript" / "config.yaml").write_text(MINIMAL_CONFIG)
     return project
 
 
@@ -195,7 +195,7 @@ class TestWithReport:
 
     def test_config_retry_token(self, tmp_path) -> None:
         project = _make_project(tmp_path)
-        (project / "manuscript" / "config.yaml").write_text(
+        (project / "docs" / "manuscript" / "config.yaml").write_text(
             MINIMAL_CONFIG.replace(
                 "retry:\n    max_attempts: 1",
                 "retry:\n    max_attempts: 3",
@@ -241,7 +241,7 @@ class TestLiveCrossReference:
         scanned.
         """
         generated = generate_variables(project_root, require_outputs=False)
-        manuscript_dir = project_root / "manuscript"
+        manuscript_dir = project_root / "docs" / "manuscript"
         referenced: set[str] = set()
         for path in sorted(manuscript_dir.glob("*.md")):
             if path.name in ("SYNTAX.md", "AGENTS.md", "README.md"):
@@ -287,7 +287,7 @@ class TestLiveCrossReference:
         Every table cell in §5.4 is either a token reference or non-numeric
         text. A bare digit in a data row is the exact defect this replaces.
         """
-        section = (project_root / "manuscript" / "05_experimental_setup.md").read_text()
+        section = (project_root / "docs" / "manuscript" / "05_experimental_setup.md").read_text()
         rows = [
             line
             for line in section.splitlines()
