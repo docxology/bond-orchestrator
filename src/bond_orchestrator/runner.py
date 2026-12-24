@@ -191,7 +191,13 @@ class _RunState:
         self._executions: list[ExecutionResult] = []
         self._debriefs: list[Debrief] = []
         self._retries: list[RetryRecord] = []
-        self._step_dir: Path | None = Path(checkpoint_dir) / mission.name if checkpoint_dir is not None else None
+        self._step_dir: Path | None = None
+        if checkpoint_dir is not None:
+            checkpoint_root = Path(checkpoint_dir).resolve()
+            step_dir = (checkpoint_root / mission.name).resolve()
+            if not step_dir.is_relative_to(checkpoint_root):
+                raise MissionError(f"checkpoint path {step_dir} escapes configured checkpoint root {checkpoint_root}")
+            self._step_dir = step_dir
         self._expected_fingerprint = mission_fingerprint(mission)
         self._manifest: set[str] = set()
         if self._step_dir is not None:
@@ -283,7 +289,15 @@ class _RunState:
     def _is_completed(self, step_id: str) -> bool:
         if self._step_dir is None or step_id not in self._manifest:
             return False
-        return (self._step_dir / _step_filename(step_id)).exists()
+        return self._step_path(step_id).exists()
+
+    def _step_path(self, step_id: str) -> Path:
+        if self._step_dir is None:
+            raise MissionError("checkpoint directory is not configured")
+        path = (self._step_dir / _step_filename(step_id)).resolve()
+        if not path.is_relative_to(self._step_dir):
+            raise MissionError(f"step path {path} escapes checkpoint directory {self._step_dir}")
+        return path
 
     def _checkpoint_step(
         self,
@@ -303,7 +317,7 @@ class _RunState:
         }
         if phase == "execute":
             record["attempts"] = attempts
-        (self._step_dir / _step_filename(step_id)).write_text(json.dumps(record, indent=2, sort_keys=True) + "\n")
+        self._step_path(step_id).write_text(json.dumps(record, indent=2, sort_keys=True) + "\n")
         self._manifest.add(step_id)
         (self._step_dir / MANIFEST_FILENAME).write_text(
             json.dumps(
@@ -321,7 +335,7 @@ class _RunState:
     def _load_step(self, phase: str, package_id: str) -> None:
         if self._step_dir is None:
             return
-        record = _read_json(self._step_dir / _step_filename(f"{phase}:{package_id}"))
+        record = _read_json(self._step_path(f"{phase}:{package_id}"))
         payload = record["payload"]
         if phase == "brief":
             self._briefs.append(_brief_from_dict(cast("dict[str, object]", payload)))

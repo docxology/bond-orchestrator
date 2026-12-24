@@ -45,10 +45,18 @@ class TestBuildFilmGraph:
         with pytest.raises(CycleError, match="cycle"):
             build_film_graph(packages)
 
-    def test_duplicate_nodes_deduplicated(self) -> None:
+    def test_duplicate_package_ids_rejected(self) -> None:
+        """Duplicate ids must fail loudly instead of silently dropping a package."""
         a = MissionPackage(id="a", title="A", objective="x")
-        graph = build_film_graph((a, a))
-        assert graph.nodes == ("a",)
+        with pytest.raises(GraphError, match="duplicate package id"):
+            build_film_graph((a, a))
+
+    def test_unsafe_package_id_rejected_by_graph(self) -> None:
+        """Graph validation repeats the path-safety check independently."""
+        package = MissionPackage(id="safe", title="A", objective="x")
+        object.__setattr__(package, "id", "../escape")
+        with pytest.raises(ValueError, match="invalid package id"):
+            build_film_graph((package,))
 
     def test_empty_mission_rejected(self) -> None:
         """A mission with zero packages is a fail-open (vacuously green all-pass).

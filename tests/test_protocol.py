@@ -6,6 +6,7 @@ import pytest
 
 from bond_orchestrator.missions import OPERATION_OMNIBUS
 from bond_orchestrator.protocol import (
+    Mission,
     MissionContext,
     MissionPackage,
     MissionProvider,
@@ -134,3 +135,24 @@ class TestProviderRegistry:
     def test_get_provider_missing(self) -> None:
         with pytest.raises(ProviderNotFoundError, match="does_not_exist"):
             get_provider("does_not_exist")
+
+
+class TestIdentifierValidation:
+    """Mission names and package ids become path components, so reject traversal."""
+
+    @pytest.mark.parametrize("bad", ["../escape", "a/b", "a\\b", "..", ".", "", "/absolute", "has space"])
+    def test_unsafe_package_ids_rejected(self, bad: str) -> None:
+        with pytest.raises(ValueError, match="invalid package id"):
+            MissionPackage(id=bad, title="T", objective="o")
+
+    @pytest.mark.parametrize("bad", ["../escape", "a/b", "..", ".", "", "/absolute"])
+    def test_unsafe_mission_names_rejected(self, bad: str) -> None:
+        package = MissionPackage(id="a", title="A", objective="o")
+        with pytest.raises(ValueError, match="invalid mission name"):
+            Mission(name=bad, packages=(package,))
+
+    def test_duplicate_package_ids_rejected_by_mission(self) -> None:
+        first = MissionPackage(id="a", title="A", objective="one")
+        second = MissionPackage(id="a", title="B", objective="two")
+        with pytest.raises(ValueError, match="duplicate package id"):
+            Mission(name="DUP", packages=(first, second))

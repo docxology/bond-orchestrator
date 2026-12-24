@@ -82,13 +82,11 @@ bullet is grounded in the current code and tracked where it is ongoing work.
   in-place, same-directory *edit-and-resume* workflow impossible by design —
   the safe workflow deletes or renames the state dir for a genuinely changed
   mission.
-- **Real-film retry cannot rescue a deterministic film.** The adapter caches a
-  film's `execute` outcome for the run (determinism safety), so a film that
-  fails once yields the same failure on every bounded re-attempt (§2.6, §2.4).
-  The retry mechanism therefore demonstrably recovers only *non-deterministic*
-  or deliberately fault-injected providers — real films are exercised against
-  it with a call-counting fault in `tests/test_film_binding.py`, not as a
-  claim that it masks a persistent film bug.
+- **Real-film retry re-executes the film per attempt.** The adapter clears its
+  cached `execute` outcome at the start of each attempt, so a bounded retry
+  genuinely re-runs the film and `RetryRecord.attempts` matches the underlying
+  `execute` calls (§2.6, §2.4). A persistent film fault still fails after
+  `max_attempts`; retry masks transient faults, not a persistent film bug.
 - **Parallel execution is planned, not performed.** The stage plan (§2.5) is a
   scheduling artifact; the runner executes sequentially, so achievable
   concurrency is verified as a property, not delivered as speed. No parallel

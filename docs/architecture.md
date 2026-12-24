@@ -126,10 +126,17 @@ order plus `consolidated_debrief()` — the single debrief per mission.
 
 ```
 <checkpoint_dir>/<mission>/
-├── manifest.json                     # {"mission": ..., "steps": [sorted step ids]}
+├── manifest.json                     # {"mission": ..., "definition_hash": "<sha256>", "steps": [sorted step ids]}
 ├── <phase>_<package>.json            # {"step", "phase", "package", "payload": ...}
 └── report.json                       # full MissionReport at completion
 ```
+
+`manifest.json` binds the checkpoint directory to one mission definition: the
+`definition_hash` is `protocol.mission_fingerprint(mission)` over the full
+definition (name + every package and its `depends_on` edges), and resuming
+against a directory whose recorded hash differs is refused. Mission names and
+package ids are validated as safe path components, and every checkpoint write
+is confined under the configured checkpoint root.
 
 Execute step files additionally carry `"attempts": N` so a retried step
 resumes with an identical `RetryRecord`. Resume: steps present in the manifest
@@ -140,11 +147,13 @@ force a fresh run.
 ## Provenance
 
 `src/bond_orchestrator/provenance.py` — one `ProvenanceRecord` per executed
-plan step and per debrief: deterministic run id (sha256 over mission name +
-package ids), orchestrator identity (BOND-ORCHESTRATOR / DAG 00), schema
+plan step and per debrief: deterministic run id (the first 12 hex characters
+of `protocol.mission_fingerprint(mission)`, a sha256 over the full mission
+definition — name, every package's id/title/objective, and its `depends_on`
+edges), orchestrator identity (BOND-ORCHESTRATOR / DAG 00), schema
 version, package/provider/phase/outcome/detail, artifact refs, metrics.
-Written as `outcomes.json` + flat `provenance.csv`. This is the
-an independent provenance writer (delegation to `bond-utilities.mission_io` is pending).
+Written as `outcomes.json` + flat `provenance.csv`. This is an
+independent provenance writer (delegation to `bond-utilities.mission_io` is pending).
 
 ## Missions and providers
 
@@ -176,7 +185,7 @@ so translation is the only structure available.
 | `brief(package)` | Renders `codename: objective \| objective ...` from the film's own brief | `provider.brief()` (cached) |
 | `recon(package, context)` | `_citation_text` folds every `depends_on` dependency's recon `outputs` into the goal text; a dependency with no outputs contributes nothing | `provider.recon(ReconRequest(goal=...))` |
 | `plan(package, context)` | Renumbers the film's steps from 1; stringifies `step.params` into `detail` | `provider.plan(brief)` (cached) |
-| `execute(package, plan, context)` | Fans the single `MissionOutcome` out to one `ExecutionResult` per plan step; `success` → `"success"` | `provider.execute(plan)` (cached) |
+| `execute(package, plan, context)` | Resets the cached outcome, re-runs the film, then fans the `MissionOutcome` out to one `ExecutionResult` per plan step; `success` → `"success"` | `provider.execute(plan)` (re-run on each attempt; cached for `debrief`) |
 | `debrief(package, context, plan, results)` | Joins the film's `lessons` into an assessment; keeps only non-`bool` numeric results as metrics (`bool` is an `int` in Python and must not be reported as a measurement) | `provider.debrief(outcome)` |
 
 Coming back the other way, the film's `Finding` list becomes the adapter's
@@ -187,7 +196,11 @@ feeds one.
 **Caching.** `_brief`/`_plan_for`/`_outcome_for` memoize per adapter instance
 because the runner is phase-major: `plan`, `execute`, and `debrief` each need
 the prior stage's object, and recomputing is only safe (and only cheap)
-because the frozen protocol requires film providers to be deterministic.
+because the frozen protocol requires film providers to be deterministic. The
+outcome cache is deliberately cleared at the start of each `execute` call, so
+a bounded retry re-executes the film and the recorded attempt count matches
+the actual underlying `execute` calls; `debrief` then reads the final
+attempt's outcome.
 
 **Strictness.** `load_film_providers(slugs, bond_root)` raises
 `FilmProviderError` when a film directory or its `mission.py` is missing, and

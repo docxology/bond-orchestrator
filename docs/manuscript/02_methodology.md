@@ -136,8 +136,11 @@ bond-api is not installed.
 
 For every outcome — each executed plan step and each debrief — the runner
 emits a `ProvenanceRecord` (`src/bond_orchestrator/provenance.py`) carrying a
-deterministic run id (sha256 over mission name + package ids), the package and
-provider, the phase, the outcome, artifact references, and numeric metrics.
+deterministic run id (the first 12 hex characters of
+`protocol.mission_fingerprint(mission)`: a sha256 over the full mission
+definition — name, every package's id/title/objective, and its `depends_on`
+edges), the package and provider, the phase, the outcome, artifact references,
+and numeric metrics.
 Records are written as `outcomes.json` and a flat `provenance.csv`. This is an
 independent, deterministic provenance writer, not yet a delegation to
 `bond-utilities.mission_io` (the integration and its schema mapping are tracked

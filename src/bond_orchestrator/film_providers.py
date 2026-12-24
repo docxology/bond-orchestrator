@@ -16,10 +16,11 @@ Design:
 * ``bond_api`` is imported LAZILY inside the methods so that importing this
   module (or ``bond_orchestrator`` itself) never requires bond-api — the pure
   core remains liftable; bond-api is only needed when real films are bound.
-* All state is a per-run cache (brief / plan / outcome) so the phase-major
-  runner can drive the adapter across phases while the underlying film
-  provider stays deterministic and side-effect free (recompute-on-demand is
-  safe because film providers are deterministic).
+* State is cached per run (brief / plan / outcome) so the phase-major runner
+  can drive the adapter across phases while the underlying film provider stays
+  deterministic and side-effect free. The cached outcome is reset at the start
+  of every ``execute`` call so a bounded retry genuinely re-runs the film and
+  the reported attempt count matches the underlying ``execute`` calls.
 
 Nothing in this module imports ``infrastructure.*``; it is standalone-clean.
 """
@@ -143,6 +144,11 @@ class FilmProviderAdapter:
         plan: Plan,
         context: MissionContext,
     ) -> tuple[ExecutionResult, ...]:
+        # Each orchestrator execute() call is one real attempt: drop any
+        # cached outcome so a retry actually re-runs the film instead of
+        # replaying the previous failure. debrief() then reads this attempt's
+        # outcome.
+        self._outcome_cache = None
         outcome = self._outcome_for()
         step_outcome = "success" if outcome.success else "failure"
         detail = str(outcome.results) if not outcome.success else "ok"

@@ -22,8 +22,46 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from typing import Protocol, runtime_checkable
+
+#: Safe identifier pattern for values used as path components (mission names,
+#: package ids). It deliberately has no leading dot and no path separators.
+_IDENTIFIER_PATTERN = re.compile(r"^[A-Za-z_][A-Za-z0-9_.-]*$")
+
+
+def validate_identifier(value: str, kind: str) -> str:
+    """Validate a mission name or package id used as a path component.
+
+    Args:
+        value: The identifier to validate.
+        kind: Human-readable label for error messages (e.g. ``"mission name"``).
+
+    Returns:
+        ``value`` unchanged when it is safe.
+
+    Raises:
+        ValueError: The value is empty, contains a path separator or other
+            unsafe character, or is the special ``.`` / ``..`` entry.
+    """
+    if value in (".", "..") or not _IDENTIFIER_PATTERN.fullmatch(value):
+        raise ValueError(f"invalid {kind} {value!r}: must match {_IDENTIFIER_PATTERN.pattern!r} and not be '.' or '..'")
+    return value
+
+
+def duplicate_package_ids(packages: Sequence[MissionPackage]) -> tuple[str, ...]:
+    """Package ids that occur more than once, in first-duplicate order."""
+    seen: set[str] = set()
+    duplicates: list[str] = []
+    for pkg in packages:
+        if pkg.id in seen:
+            if pkg.id not in duplicates:
+                duplicates.append(pkg.id)
+        else:
+            seen.add(pkg.id)
+    return tuple(duplicates)
 
 
 @dataclass(frozen=True)
@@ -41,6 +79,11 @@ class MissionPackage:
     title: str
     objective: str
     depends_on: tuple[str, ...] = ()
+
+    def __post_init__(self) -> None:
+        validate_identifier(self.id, "package id")
+        for dep in self.depends_on:
+            validate_identifier(dep, "dependency package id")
 
     def as_dict(self) -> dict[str, object]:
         """Deterministic serialization of the package."""
@@ -63,6 +106,12 @@ class Mission:
 
     name: str
     packages: tuple[MissionPackage, ...]
+
+    def __post_init__(self) -> None:
+        validate_identifier(self.name, "mission name")
+        duplicates = duplicate_package_ids(self.packages)
+        if duplicates:
+            raise ValueError(f"duplicate package id(s): {', '.join(duplicates)}")
 
     def package_ids(self) -> tuple[str, ...]:
         """Package ids in declaration order."""
