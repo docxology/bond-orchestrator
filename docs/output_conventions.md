@@ -16,7 +16,7 @@ output/
 │   └── manuscript_variables.json  # {{TOKEN}} map (scripts/generate_manuscript_variables.py)
 └── state/
     └── <mission>/
-        ├── manifest.json          # completed step ids
+        ├── manifest.json          # mission name, definition_hash, completed step ids
         ├── <phase>_<package>.json # per-step payloads (checkpoint layer)
         └── report.json            # full report at completion
 ```

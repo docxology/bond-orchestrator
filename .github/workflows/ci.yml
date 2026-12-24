@@ -1,0 +1,86 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  gates:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out bond-orchestrator
+        uses: actions/checkout@v4
+        with:
+          path: bond-orchestrator
+
+      # tests/test_film_binding.py resolves its sibling film packages from the
+      # workspace root (Path(__file__).resolve().parents[2]) and deliberately
+      # has no skipif; the real-film evidence is a hard requirement. Check the
+      # public film repositories out beside the orchestrator so the gate runs
+      # unchanged in CI and in a clean local checkout of the BOND suite.
+      - name: Check out bond-goldfinger
+        uses: actions/checkout@v4
+        with:
+          repository: docxology/bond-goldfinger
+          path: bond-goldfinger
+
+      - name: Check out bond-goldeneye
+        uses: actions/checkout@v4
+        with:
+          repository: docxology/bond-goldeneye
+          path: bond-goldeneye
+
+      - name: Check out bond-no_time_to_die
+        uses: actions/checkout@v4
+        with:
+          repository: docxology/bond-no_time_to_die
+          path: bond-no_time_to_die
+
+      - name: Check out bond-spectre
+        uses: actions/checkout@v4
+        with:
+          repository: docxology/bond-spectre
+          path: bond-spectre
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - name: Set up Python
+        working-directory: bond-orchestrator
+        run: uv python install
+
+      - name: Sync dev dependencies
+        working-directory: bond-orchestrator
+        run: uv sync --extra dev
+
+      - name: Tests and coverage gate
+        working-directory: bond-orchestrator
+        run: uv run --extra dev pytest tests/ --cov=src --cov-fail-under=90
+
+      - name: Vendor provenance check
+        working-directory: bond-orchestrator
+        run: uv run python scripts/vendor.py --check
+
+      - name: Type check
+        working-directory: bond-orchestrator
+        run: uvx mypy==2.5.0 src/ scripts/
+
+      - name: Lint (documented pre-existing baseline)
+        working-directory: bond-orchestrator
+        run: |
+          set -euo pipefail
+          uvx ruff==0.17.8 check src/ scripts/ tests/ --output-format=json > ruff.json || true
+          count=$(python3 -c 'import json; print(len(json.load(open("ruff.json"))))')
+          echo "ruff findings: ${count} (documented baseline: 28)"
+          test "${count}" -le 28
+
+      - name: Format check
+        working-directory: bond-orchestrator
+        run: uvx ruff==0.17.8 format --check --line-length 120 src/ scripts/

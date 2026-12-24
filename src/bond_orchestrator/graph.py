@@ -11,7 +11,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from dataclasses import dataclass
 
-from .protocol import MissionPackage
+from .protocol import MissionPackage, duplicate_package_ids, validate_identifier
 
 
 class GraphError(ValueError):
@@ -42,7 +42,7 @@ class FilmGraph:
     """A validated dependency DAG over package ids.
 
     Attributes:
-        nodes: Package ids in declaration order (deduplicated).
+        nodes: Package ids in declaration order (unique).
         edges: Deduplicated, sorted ``(upstream, downstream)`` edges.
     """
 
@@ -141,7 +141,8 @@ def build_film_graph(packages: Sequence[MissionPackage]) -> FilmGraph:
 
     Raises:
         UnknownNodeError: A package depends on a package outside the mission.
-        GraphError: A package depends on itself.
+        GraphError: A package depends on itself, a package id is duplicated or
+            unsafe, or the mission has no packages.
         CycleError: The dependency graph contains a cycle.
     """
     if not packages:
@@ -149,10 +150,12 @@ def build_film_graph(packages: Sequence[MissionPackage]) -> FilmGraph:
         # all-verdicts-pass with zero steps — a fail-open that hides a misbuilt
         # mission. Reject it loudly instead.
         raise GraphError("mission has no packages; refusing an empty film graph")
-    nodes: list[str] = []
     for pkg in packages:
-        if pkg.id not in nodes:
-            nodes.append(pkg.id)
+        validate_identifier(pkg.id, "package id")
+    duplicates = duplicate_package_ids(packages)
+    if duplicates:
+        raise GraphError(f"duplicate package id(s): {', '.join(duplicates)}")
+    nodes: list[str] = [pkg.id for pkg in packages]
     node_set = set(nodes)
 
     edge_set: set[tuple[str, str]] = set()

@@ -192,6 +192,12 @@ the `pyproject.toml` floor of 90% line+branch on `src/`; the *measured* figures
 live in [`docs/_generated/COUNTS.md`](docs/_generated/COUNTS.md) and are
 deliberately not quoted here, so this file cannot go stale.
 
+The same gates run in [`.github/workflows/ci.yml`](.github/workflows/ci.yml) on
+pushes to `main` and on pull requests. The workflow checks out the public
+sibling film repositories (`bond-goldfinger`, `bond-goldeneye`,
+`bond-no_time_to_die`, `bond-spectre`) beside the orchestrator so the real-film
+binding tests run unchanged rather than being skipped.
+
 ```bash
 # Setup — the gate tools are not runtime deps: pytest/coverage live in the `dev`
 # optional-dependency extra. uv never installs extras implicitly, and a bare

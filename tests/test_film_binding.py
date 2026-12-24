@@ -16,6 +16,7 @@ goldfinger -> spectre -> no_time_to_die.
 from __future__ import annotations
 
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any, cast
 
 import pytest
@@ -340,6 +341,63 @@ class TestRealFilmCycleDetection:
         with pytest.raises(CycleError) as excinfo:
             build_stage_plan(mission)
         assert excinfo.value.cycle == ("goldeneye", "goldfinger", "goldeneye")
+
+
+class FlakyFilmStub:
+    """Deterministic bond_api-style film whose execute fails a fixed number of times."""
+
+    film = "flaky_stub"
+
+    def __init__(self, fail_attempts: int) -> None:
+        self._fail_attempts = fail_attempts
+        self.execute_calls = 0
+
+    def brief(self) -> Any:
+        return SimpleNamespace(codename="FLAKY", objectives=("prove adapter retry",))
+
+    def recon(self, request: Any) -> Any:
+        return SimpleNamespace(findings=(SimpleNamespace(label="probe", detail="x"),))
+
+    def plan(self, brief: Any) -> Any:
+        return SimpleNamespace(steps=(SimpleNamespace(action="probe", params={}),))
+
+    def execute(self, plan: Any) -> Any:
+        self.execute_calls += 1
+        return SimpleNamespace(success=self.execute_calls > self._fail_attempts, results={"attempts": self.execute_calls})
+
+    def debrief(self, outcome: Any) -> Any:
+        return SimpleNamespace(lessons=("stub complete",))
+
+
+class TestAdapterRetryReexecution:
+    """Retries must re-run the underlying film, not replay a cached outcome."""
+
+    @staticmethod
+    def _mission() -> Mission:
+        return Mission(
+            name="ADAPTER_RETRY",
+            packages=(MissionPackage(id="flaky_stub", title="FLAKY", objective="prove adapter retry"),),
+        )
+
+    def test_adapter_retry_reexecutes_underlying_film(self) -> None:
+        stub = FlakyFilmStub(fail_attempts=1)
+        report = MissionRunner(
+            {"flaky_stub": FilmProviderAdapter("flaky_stub", stub)},
+            retry_policy=RetryPolicy(max_attempts=3),
+        ).run(self._mission())
+        assert stub.execute_calls == 2
+        assert report.retries == (RetryRecord(package_id="flaky_stub", phase="execute", attempts=2, succeeded=True),)
+        assert report.all_verdicts_pass()
+
+    def test_adapter_exhausted_retries_match_actual_calls(self) -> None:
+        stub = FlakyFilmStub(fail_attempts=99)
+        report = MissionRunner(
+            {"flaky_stub": FilmProviderAdapter("flaky_stub", stub)},
+            retry_policy=RetryPolicy(max_attempts=3),
+        ).run(self._mission())
+        assert stub.execute_calls == 3
+        assert report.retries == (RetryRecord(package_id="flaky_stub", phase="execute", attempts=3, succeeded=False),)
+        assert not report.all_verdicts_pass()
 
 
 class TestRealFilmRetry:

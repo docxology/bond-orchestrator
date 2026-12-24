@@ -116,6 +116,17 @@ class TestRunnerErrors:
         state._load_step("brief", "goldfinger")
         assert state.report().briefs == ()
 
+    def test_step_path_without_checkpoint_dir_raises(self, omnibus_runner) -> None:
+        """The containment helper fails closed when no checkpoint dir is configured."""
+        state = _RunState(
+            mission=OPERATION_OMNIBUS,
+            order=OPERATION_OMNIBUS.package_ids(),
+            providers=dict(omnibus_runner._providers),
+            checkpoint_dir=None,
+        )
+        with pytest.raises(MissionError, match="not configured"):
+            state._step_path("brief:goldfinger")
+
 
 class TestCheckpointResume:
     def test_resume_replays_without_reexecuting(self, tmp_path) -> None:
@@ -166,6 +177,31 @@ class TestCheckpointResume:
         manifest = json.loads((checkpoint_dir / "OPERATION_OMNIBUS" / "manifest.json").read_text())
         assert "definition_hash" in manifest
         assert manifest["definition_hash"] == mission_fingerprint(OPERATION_OMNIBUS)
+
+    def test_checkpoint_root_rejects_escaped_mission_name(self, tmp_path) -> None:
+        """Even with validation bypassed, writes stay under checkpoint_dir."""
+        mission = Mission(
+            name="OPERATION_SAFE",
+            packages=(MissionPackage(id="goldfinger", title="GOLDFINGER", objective="recon the gold market"),),
+        )
+        object.__setattr__(mission, "name", "../escape")
+        checkpoint_dir = tmp_path / "state"
+        with pytest.raises(MissionError, match="escapes configured checkpoint root"):
+            MissionRunner(dict_of_reference_providers(), checkpoint_dir=checkpoint_dir).run(mission)
+        assert not (tmp_path / "escape").exists()
+
+    def test_step_path_rejects_escaped_step_id(self, tmp_path) -> None:
+        """A step id derived from an unsafe package id cannot escape the step dir."""
+        checkpoint_dir = tmp_path / "state"
+        state = _RunState(
+            mission=OPERATION_OMNIBUS,
+            order=("goldfinger",),
+            providers=dict_of_reference_providers(),
+            checkpoint_dir=checkpoint_dir,
+        )
+        with pytest.raises(MissionError, match="escapes checkpoint directory"):
+            state._step_path("brief:../../../escape")
+        assert not (checkpoint_dir / "escape.json").exists()
 
     def test_resume_rejects_changed_mission_definition(self, tmp_path) -> None:
         """Re-running a MUTATED mission against an existing checkpoint dir refuses.
