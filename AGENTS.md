@@ -22,7 +22,7 @@ packages to be present (`tests/test_film_binding.py` has no `skipif`).
 | Live counts | Link `docs/_generated/COUNTS.md`; do not hardcode measured test totals or coverage % anywhere else |
 
 Enforced by: `pyproject.toml` coverage gate (≥90% line+branch on `src/`),
-`manuscript/layer_contract.yaml`, and the verification commands below.
+`docs/manuscript/layer_contract.yaml`, and the verification commands below.
 
 ## Overview
 
@@ -57,7 +57,7 @@ per-outcome provenance records.
   (diamond), OPERATION SINGLET; `run <mission> [--checkpoint-dir]`, `plan
   <mission>`, `list`.
 - **Manuscript variable hydration** — identity/mission parameters from
-  `manuscript/config.yaml` + measured results from
+  `docs/manuscript/config.yaml` + measured results from
   `output/data/mission_report.json`; prose never hand-authors metrics.
 - **Zero-mock testing** — deterministic reference providers
   (`src/bond_orchestrator/providers.py`) implement the real protocol.
@@ -71,7 +71,7 @@ flowchart TB
     P --> SC[scripts<br/>run_mission.py · generate_manuscript_variables.py]
     P --> T[tests<br/>no mocks · ≥90% line+branch gate · counts in docs/_generated/COUNTS.md]
     P --> DOCS[docs<br/>agent_instructions · architecture · protocol · testing_philosophy]
-    P --> M[manuscript<br/>config.yaml · 00_abstract..99_references · SYNTAX.md]
+    P --> M[docs/manuscript<br/>config.yaml · 00_abstract..99_references · SYNTAX.md]
     P --> OUT[output<br/>mission_report.json · provenance/ · state/ · manuscript_variables.json]
     P --> PY[pyproject.toml<br/>pytest/coverage config · ≥90% gate]
     P --> DP[domain_profile.yaml · experiment_plan.yaml · data/claim_ledger.yaml]

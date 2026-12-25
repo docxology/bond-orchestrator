@@ -52,7 +52,7 @@ could not have printed `Clean` even on a genuinely clean tree.
 
 What the replacement gate covers, stated so it is not read as more: it scans
 every `.py` file under `src/`, `scripts/` and `tests/` for the exemplar slug,
-and every scalar *value* of `pyproject.toml`, `manuscript/config.yaml`,
+and every scalar *value* of `pyproject.toml`, `docs/manuscript/config.yaml`,
 `CITATION.cff`, `codemeta.json`, `.zenodo.json`, `domain_profile.yaml`,
 `experiment_plan.yaml` and `export.toml`. It does **not** scan Markdown prose
 or configuration comments, because this package's own remediation notes name

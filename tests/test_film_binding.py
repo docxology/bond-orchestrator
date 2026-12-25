@@ -400,6 +400,92 @@ class TestAdapterRetryReexecution:
         assert not report.all_verdicts_pass()
 
 
+class ResumeDebriefStub:
+    """Deterministic film whose first debrief can fail to force a partial checkpoint."""
+
+    film = "resume_stub"
+
+    def __init__(self, fail_debrief_once: bool = False) -> None:
+        self.execute_calls = 0
+        self.debrief_calls = 0
+        self._fail_debrief_once = fail_debrief_once
+
+    def brief(self) -> Any:
+        return SimpleNamespace(codename="RESUME", objectives=("prove resume",))
+
+    def recon(self, request: Any) -> Any:
+        return SimpleNamespace(findings=(SimpleNamespace(label="probe", detail="x"),))
+
+    def plan(self, brief: Any) -> Any:
+        return SimpleNamespace(steps=(SimpleNamespace(action="probe", params={}),))
+
+    def execute(self, plan: Any) -> Any:
+        self.execute_calls += 1
+        return SimpleNamespace(success=True, results={"n": float(self.execute_calls)})
+
+    def debrief(self, outcome: Any) -> Any:
+        self.debrief_calls += 1
+        if self._fail_debrief_once and self.debrief_calls == 1:
+            raise RuntimeError("boom during debrief")
+        return SimpleNamespace(lessons=("resume complete",))
+
+
+class TestPartialCheckpointResume:
+    """A checkpointed execute step must debrief without re-running the film."""
+
+    @staticmethod
+    def _mission() -> Mission:
+        return Mission(
+            name="RESUME_DEBRIEF",
+            packages=(MissionPackage(id="resume_stub", title="RESUME", objective="prove resume"),),
+        )
+
+    @staticmethod
+    def _package() -> MissionPackage:
+        return MissionPackage(id="resume_stub", title="RESUME", objective="prove resume")
+
+    def test_resumed_debrief_does_not_reexecute_film(self, tmp_path: Path) -> None:
+        stub = ResumeDebriefStub(fail_debrief_once=True)
+        mission = self._mission()
+        with pytest.raises(RuntimeError, match="boom during debrief"):
+            MissionRunner({"resume_stub": FilmProviderAdapter("resume_stub", stub)}, checkpoint_dir=tmp_path).run(mission)
+        assert stub.execute_calls == 1
+
+        resumed = MissionRunner(
+            {"resume_stub": FilmProviderAdapter("resume_stub", stub)},
+            checkpoint_dir=tmp_path,
+        ).run(mission)
+        fresh = MissionRunner({"resume_stub": FilmProviderAdapter("resume_stub", ResumeDebriefStub())}).run(mission)
+
+        assert stub.execute_calls == 1
+        assert resumed.all_verdicts_pass()
+        assert resumed.debriefs[0].metrics == {"n": 1.0}
+        assert resumed.as_dict() == fresh.as_dict()
+
+    def test_outcome_export_roundtrip_and_guards(self) -> None:
+        package = self._package()
+        context = MissionContext()
+        stub = ResumeDebriefStub()
+        adapter = FilmProviderAdapter("resume_stub", stub)
+        with pytest.raises(FilmProviderError, match="no executed outcome to checkpoint"):
+            adapter.export_outcome()
+
+        plan = adapter.plan(package, context)
+        with pytest.raises(FilmProviderError, match="no executed outcome to debrief"):
+            adapter.debrief(package, context, plan, ())
+
+        adapter.execute(package, plan, context)
+        snapshot = adapter.export_outcome()
+
+        restored = FilmProviderAdapter("resume_stub", stub)
+        restored.import_outcome(snapshot)
+        debrief = restored.debrief(package, context, plan, ())
+        assert debrief.metrics == {"n": 1.0}
+
+        with pytest.raises(FilmProviderError, match="non-mapping results"):
+            restored.import_outcome({"success": True, "results": []})
+
+
 class TestRealFilmRetry:
     def test_real_film_transient_failure_retries(self) -> None:
         """A real film with a transient execute fault recovers via the policy."""

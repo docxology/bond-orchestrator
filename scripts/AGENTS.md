@@ -38,6 +38,6 @@ not a known command (`run`/`list`/`plan`), so
 
 - Scripts never import `infrastructure.*` (package runs standalone).
 - No business logic, no literal phase lists, no hardcoded mission data —
-  everything comes from `src/bond_orchestrator/` or `manuscript/config.yaml`.
+  everything comes from `src/bond_orchestrator/` or `docs/manuscript/config.yaml`.
 - Exit codes: `run` returns 0 iff every debrief verdict is `"pass"`; argparse
   errors exit 2.

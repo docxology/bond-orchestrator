@@ -139,7 +139,10 @@ package ids are validated as safe path components, and every checkpoint write
 is confined under the configured checkpoint root.
 
 Execute step files additionally carry `"attempts": N` so a retried step
-resumes with an identical `RetryRecord`. Resume: steps present in the manifest
+resumes with an identical `RetryRecord`. Providers that expose
+`export_outcome`/`import_outcome` (the real-film adapter does) also persist an
+`"outcome"` snapshot restored before `debrief`, so a resumed real-film debrief
+never re-executes the film. Resume: steps present in the manifest
 are replayed from their step files (recon reports restored into the context),
 then execution continues from the last completed step. Delete the state dir to
 force a fresh run.

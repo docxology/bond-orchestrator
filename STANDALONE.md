@@ -10,7 +10,7 @@
 - Stable concept DOI: n/a
 - Latest deposited version DOI: n/a
 - Additional declared locations: none declared
-- Metadata source: [`manuscript/config.yaml`](manuscript/config.yaml); citation sidecars live at the project root.
+- Metadata source: [`docs/manuscript/config.yaml`](docs/manuscript/config.yaml); citation sidecars live at the project root.
 
 Additional locations are config-declared publication evidence; the central index records whether external GitHub and Zenodo checks were refreshed.
 
@@ -24,8 +24,8 @@ release, and no archival copy on Zenodo, OSF, Software Heritage, IPFS,
 Hugging Face, Netlify, or GitHub Pages. It exists only inside the PROJECT BOND
 working tree.
 
-Earlier revisions of this file, `manuscript/config.yaml`, `CITATION.cff`,
-`.zenodo.json`, `codemeta.json`, and `manuscript/references.bib` declared all of
+Earlier revisions of this file, `docs/manuscript/config.yaml`, `CITATION.cff`,
+`.zenodo.json`, `codemeta.json`, and `docs/manuscript/references.bib` declared all of
 the above. Every one of those declarations was inherited verbatim from the
 `template_code_project` exemplar this package was forked from and pointed at that
 exemplar's artifacts:
@@ -65,7 +65,7 @@ rsync -a \
 
 ## Required Post-Fork Edits
 
-- Update `manuscript/config.yaml`, `domain_profile.yaml`, `experiment_plan.yaml`,
+- Update `docs/manuscript/config.yaml`, `domain_profile.yaml`, `experiment_plan.yaml`,
   `CITATION.cff`, `.zenodo.json`, `codemeta.json`, and `pyproject.toml`.
 - Leave every `publication:` field empty until a real deposit exists. Copying a
   DOI or repository URL forward from the source package is exactly the defect
