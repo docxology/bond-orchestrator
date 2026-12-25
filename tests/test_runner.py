@@ -69,8 +69,30 @@ class TestPhaseMajorExecution:
 class TestRunnerErrors:
     def test_missing_provider_raises(self) -> None:
         runner = MissionRunner({"goldfinger": GoldfingerProvider()})
-        with pytest.raises(ProviderNotFoundError, match="goldeneye"):
+        with pytest.raises(ProviderNotFoundError, match="goldeneye") as excinfo:
             runner.run(OPERATION_OMNIBUS)
+        assert "no_time_to_die" in str(excinfo.value)
+
+    def test_missing_provider_is_rejected_before_any_provider_runs(self, tmp_path) -> None:
+        """Up-front coverage validation prevents partial side effects and checkpoints."""
+        checkpoint_dir = tmp_path / "state"
+        recording = {"goldfinger": RecordingProvider(), "goldeneye": RecordingProvider()}
+        with pytest.raises(ProviderNotFoundError, match="no_time_to_die"):
+            MissionRunner(recording, checkpoint_dir=checkpoint_dir).run(OPERATION_OMNIBUS)
+        assert recording["goldfinger"].calls == []
+        assert recording["goldeneye"].calls == []
+        assert not (checkpoint_dir / OPERATION_OMNIBUS.name).exists()
+
+    def test_run_state_still_guards_missing_provider_directly(self, omnibus_runner) -> None:
+        """Direct _RunState users retain the defensive per-step guard."""
+        state = _RunState(
+            mission=OPERATION_OMNIBUS,
+            order=OPERATION_OMNIBUS.package_ids(),
+            providers={"goldfinger": GoldfingerProvider()},
+            checkpoint_dir=None,
+        )
+        with pytest.raises(ProviderNotFoundError, match="goldeneye"):
+            state.run_step("brief", "goldeneye")
 
     def test_run_state_plan_missing_raises(self, omnibus_runner) -> None:
         state = _RunState(

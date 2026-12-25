@@ -4,19 +4,19 @@ Regenerated whenever the suite changes; never hardcode these numbers in prose
 (they drift faster than the docs touching them). Everything below was read out
 of an actual gate run — no figure here is estimated or rounded.
 
-## Test suite (measured 2026-12-23, audit-remediation pass)
+## Test suite (measured 2026-12-24, round-2 remediation pass)
 
 | Metric | Value |
 |---|---|
-| Tests passing | 201 |
+| Tests passing | 205 |
 | Tests skipped / failed | 0 / 0 |
-| Statements in `src/` | 887 |
+| Statements in `src/` | 923 |
 | Statements missed | 0 |
 | Line coverage on `src/` | 100.00% |
-| Branches in `src/` | 214 |
-| Partial branches | 11 |
-| Branch coverage on `src/` | 94.86% |
-| Combined line+branch coverage (the gate's figure) | 99.00% |
+| Branches in `src/` | 234 |
+| Partial branches | 13 |
+| Branch coverage on `src/` | 94.44% |
+| Combined line+branch coverage (the gate's figure) | 98.88% |
 | Coverage floor (`pyproject.toml`) | 90% |
 | Interpreter used for this run | CPython 3.15.2 (darwin) |
 
@@ -27,10 +27,16 @@ uv run --extra dev pytest tests/ --cov=src --cov-fail-under=90     # the enforce
 uv run coverage json -o cov.json                       # for the split figures
 ```
 
-The gate prints the combined line+branch figure (99.00%); the split figures
-come from `coverage json`. The 11 partial branches are the `...` bodies of the
-`MissionProvider` Protocol stubs (9) plus two fall-throughs in checkpoint
-handling: structural, not logic gaps. See `docs/testing_philosophy.md`.
+The gate prints the combined line+branch figure (98.88%); the split figures
+come from `coverage json`. The 13 partial branches are the `...` bodies of the
+`MissionProvider` Protocol stubs (10) plus three defensive fall-throughs in
+runner/adapter checkpoint handling (3): structural, not logic gaps. See
+`docs/testing_philosophy.md`.
+
+The round-2 remediation pass added 4 tests (201 → **205**) and 36 statements
+(887 → 923): up-front provider coverage validation before execution,
+checkpointed film outcomes so a resumed debrief never re-executes the film,
+and the integer/path assertions supporting those paths.
 
 The audit-remediation pass added 21 tests (180 → **201**) and 41 statements
 (846 → 887): shared identifier validation for mission names and package ids,

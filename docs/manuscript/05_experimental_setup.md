@@ -6,10 +6,10 @@ This manuscript was produced for **{{CONFIG_TITLE}}**
 ({{CONFIG_SUBTITLE}}). The package identity is **{{CONFIG_IDENTITY}}**,
 codename **{{CONFIG_CODENAME}}**, version **{{CONFIG_VERSION}}**, first author
 {{CONFIG_FIRST_AUTHOR}}. All identity, publication, and mission parameters are
-declared in `manuscript/config.yaml` and injected into this document through
+declared in `docs/manuscript/config.yaml` and injected into this document through
 the manuscript-variable pipeline (`scripts/generate_manuscript_variables.py`
 → `src/bond_orchestrator/manuscript_variables.py`; syntax reference in
-`manuscript/SYNTAX.md`) — no metric is hand-authored in prose.
+`docs/manuscript/SYNTAX.md`) — no metric is hand-authored in prose.
 
 ## 5.2 Mission parameters
 

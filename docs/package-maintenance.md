@@ -21,3 +21,19 @@ metadata file does not establish that a release has been deposited.
 For a documentation review, run `git diff --check` and verify the relative
 links added by the change against the tracked checkout. These checks
 provide evidence about the documentation and package records.
+
+## CI dependency pins
+
+[`.github/workflows/ci.yml`](../.github/workflows/ci.yml) pins the orchestrator
+checkout, the four sibling film repositories, `actions/checkout`, and
+`astral-sh/setup-uv` to full commit SHAs. Sibling checkouts set
+`persist-credentials: false` so the workflow does not leave credentials for
+imported film code.
+
+To adopt a new film revision or action release:
+
+1. Resolve the replacement commit (`gh api repos/<owner>/<repo>/commits/<ref> --jq .sha`).
+2. Update the corresponding `ref:` or `uses:` pin and the revision list in the
+   workflow header.
+3. Run the real-film gate locally against the same film checkouts
+   (`uv run --extra dev pytest tests/test_film_binding.py -q`) before merging.

@@ -27,7 +27,7 @@ Nothing in this module imports ``infrastructure.*``; it is standalone-clean.
 
 from __future__ import annotations
 
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 from pathlib import Path
 from typing import Any
 
@@ -89,6 +89,60 @@ class FilmProviderAdapter:
         if self._outcome_cache is None:
             self._outcome_cache = self._provider.execute(self._plan_for())
         return self._outcome_cache
+
+    def export_outcome(self) -> dict[str, object]:
+        """Serialize the most recent outcome so the runner can checkpoint it.
+
+        The runner persists this alongside the execute results; a resumed
+        process restores it via :meth:`import_outcome` so ``debrief`` never
+        has to re-run the film to recover its verdict and metrics.
+        """
+        outcome = self._outcome_cache
+        if outcome is None:
+            raise FilmProviderError(f"film {self.name!r} has no executed outcome to checkpoint")
+        payload: dict[str, object] = {
+            "success": bool(outcome.success),
+            "results": outcome.results,
+        }
+        provenance = getattr(outcome, "provenance", None)
+        if provenance is not None:
+            payload["provenance"] = {
+                "package_version": str(provenance.package_version),
+                "seed": int(provenance.seed),
+                "input_hash": str(provenance.input_hash),
+                "wall_time_s": float(provenance.wall_time_s),
+            }
+        return payload
+
+    def import_outcome(self, payload: Mapping[str, object]) -> None:
+        """Restore a checkpointed outcome ahead of ``debrief``.
+
+        Args:
+            payload: The dict produced by :meth:`export_outcome` and persisted
+                in the execute step file.
+
+        Raises:
+            FilmProviderError: when the persisted results are not a mapping.
+        """
+        from bond_api.protocol import MissionOutcome, Provenance  # lazy
+
+        results = payload.get("results", {})
+        if not isinstance(results, dict):
+            raise FilmProviderError(f"checkpointed outcome for film {self.name!r} has non-mapping results")
+        provenance_raw = payload.get("provenance", {})
+        provenance_data = provenance_raw if isinstance(provenance_raw, dict) else {}
+        seed_raw = provenance_data.get("seed", 0)
+        wall_time_raw = provenance_data.get("wall_time_s", 0.0)
+        self._outcome_cache = MissionOutcome(
+            success=bool(payload.get("success", False)),
+            results=dict(results),
+            provenance=Provenance(
+                package_version=str(provenance_data.get("package_version") or self.name),
+                seed=int(seed_raw) if isinstance(seed_raw, (int, float)) else 0,
+                input_hash=str(provenance_data.get("input_hash") or "checkpoint"),
+                wall_time_s=float(wall_time_raw) if isinstance(wall_time_raw, (int, float)) else 0.0,
+            ),
+        )
 
     def _citation_text(self, package: MissionPackage, context: MissionContext) -> str:
         parts: list[str] = []
@@ -171,7 +225,12 @@ class FilmProviderAdapter:
         plan: Plan,
         results: tuple[ExecutionResult, ...],
     ) -> Debrief:
-        outcome = self._outcome_for()
+        outcome = self._outcome_cache
+        if outcome is None:
+            raise FilmProviderError(
+                f"film {self.name!r} has no executed outcome to debrief; "
+                "execute must run, or the outcome must be restored from a checkpoint"
+            )
         debrief = self._provider.debrief(outcome)
         assessment = "; ".join(debrief.lessons) if debrief.lessons else "Run complete."
         verdict = "pass" if outcome.success else "fail"

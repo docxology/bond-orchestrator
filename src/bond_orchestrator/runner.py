@@ -152,6 +152,9 @@ class MissionRunner:
         """Execute ``mission`` end-to-end and return the consolidated report."""
         graph = build_film_graph(mission.packages)
         order = graph.topological_order()
+        missing = [package_id for package_id in order if package_id not in self._providers]
+        if missing:
+            raise ProviderNotFoundError(f"no provider registered for package(s): {', '.join(missing)}")
         stage_plan = build_stage_plan(mission)
         state = _RunState(
             mission=mission,
@@ -231,6 +234,7 @@ class _RunState:
         package = self._mission.package(package_id)
         payload: object
         attempts = 1
+        extra: dict[str, object] | None = None
         if phase == "brief":
             payload = BriefRecord(provider.name, package_id, provider.brief(package))
             self._briefs.append(payload)
@@ -249,6 +253,10 @@ class _RunState:
                 attempts += 1
                 results = provider.execute(package, plan, self._context)
             payload = results
+            if self._step_dir is not None:
+                exporter = getattr(provider, "export_outcome", None)
+                if callable(exporter):
+                    extra = {"outcome": cast("dict[str, object]", exporter())}
             self._executions.extend(results)
             if attempts > 1:
                 record = RetryRecord(
@@ -265,7 +273,7 @@ class _RunState:
             self._debriefs.append(payload)
         else:  # pragma: no cover - guarded by PHASES loop; kept for exhaustiveness
             raise MissionError(f"unknown phase {phase!r}")
-        self._checkpoint_step(step_id, phase, package_id, payload, attempts=attempts)
+        self._checkpoint_step(step_id, phase, package_id, payload, attempts=attempts, extra=extra)
 
     def report(self) -> MissionReport:
         """Assemble the frozen consolidated report from accumulated state."""
@@ -306,6 +314,7 @@ class _RunState:
         package_id: str,
         payload: object,
         attempts: int = 1,
+        extra: Mapping[str, object] | None = None,
     ) -> None:
         if self._step_dir is None:
             return
@@ -317,6 +326,8 @@ class _RunState:
         }
         if phase == "execute":
             record["attempts"] = attempts
+        if extra:
+            record.update(extra)
         self._step_path(step_id).write_text(json.dumps(record, indent=2, sort_keys=True) + "\n")
         self._manifest.add(step_id)
         (self._step_dir / MANIFEST_FILENAME).write_text(
@@ -358,6 +369,11 @@ class _RunState:
                         succeeded=all(str(item.get("outcome", "")) == "success" for item in items),
                     )
                 )
+            outcome_state = record.get("outcome")
+            if isinstance(outcome_state, dict):
+                importer = getattr(self._providers.get(package_id), "import_outcome", None)
+                if callable(importer):
+                    importer(cast("dict[str, object]", outcome_state))
         elif phase == "debrief":
             self._debriefs.append(_debrief_from_dict(cast("dict[str, object]", payload)))
 

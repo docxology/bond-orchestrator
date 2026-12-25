@@ -4,7 +4,7 @@ type: "manuscript_guide"
 version: "2.5.2"
 ---
 
-# Manuscript (`manuscript/`)
+# Manuscript (`docs/manuscript/`)
 
 Repository-wide agent rules live in [`../agent_instructions.md`](../agent_instructions.md).
 This file covers **manuscript-specific** editing: file roles, `{{VARIABLE}}`

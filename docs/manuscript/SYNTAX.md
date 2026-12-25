@@ -30,7 +30,7 @@ metrics in prose. The token pipeline:
    `output/data/mission_report.json` + provenance.
 2. `scripts/generate_manuscript_variables.py` calls
    `src/bond_orchestrator/manuscript_variables.py::generate_variables()`,
-   which reads `manuscript/config.yaml` + the mission report and writes the
+   which reads `docs/manuscript/config.yaml` + the mission report and writes the
    full `{TOKEN: value}` map to `output/data/manuscript_variables.json`.
 3. Rendering substitutes every `{{TOKEN}}` in the manuscript templates.
 

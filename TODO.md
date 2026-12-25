@@ -51,11 +51,11 @@ package's `ProvenanceRecord.as_dict()`
 `codename`, `schema_version`, `mission`, `package_id`, `provider`, `phase`,
 `outcome`, `detail`, `artifact_refs`, `metrics`. Only `codename` and
 `schema_version` appear in both, carrying different values. Yet
-`manuscript/04_conclusion.md:19` calls `provenance.py` the "schema-identical
-stand-in", `manuscript/07_scope_and_related_work.md:53` calls it a "drop-in
+`docs/manuscript/04_conclusion.md:19` calls `provenance.py` the "schema-identical
+stand-in", `docs/manuscript/07_scope_and_related_work.md:53` calls it a "drop-in
 equivalent", and "mission_io-equivalent" appears unqualified at
 `README.md:13`, `AGENTS.md:47`, `src/AGENTS.md:25`,
-`manuscript/00_abstract.md:16`, `manuscript/02_methodology.md:138`,
+`docs/manuscript/00_abstract.md:16`, `docs/manuscript/02_methodology.md:138`,
 `docs/architecture.md:147` and `src/bond_orchestrator/provenance.py:1`. No test
 compares the two schemas, so the strongest of these claims has no falsifier.
 *Done when:* either a test imports `bond_utilities.mission_io`, compares the two
@@ -68,7 +68,7 @@ Whichever is chosen, the claim and the gate must agree.
 **V2 — the `requires-python = ">=3.10"` floor has never been exercised.**
 `pyproject.toml:16` declares the floor. Every gate this package has ever run
 used CPython 3.14.6 (recorded in `docs/_generated/COUNTS.md`); no 3.10, 3.11,
-3.12 or 3.13 run exists. `manuscript/05_experimental_setup.md` §5.3 defers the
+3.12 or 3.13 run exists. `docs/manuscript/05_experimental_setup.md` §5.3 defers the
 actual interpreter to `COUNTS.md` rather than asserting it, which limits the
 damage, but the floor itself is an untested declaration. Carried over from the
 phase-6 unresolved list; the note there proposed a multi-version CI matrix,
@@ -83,7 +83,7 @@ recorded in `docs/_generated/COUNTS.md`.
 **V3 — `docs/_generated/COUNTS.md` is hand-maintained and ungated.**
 It opens by claiming "Everything below was read out of an actual gate run — no
 figure here is estimated", and `README.md:169-172`,
-`manuscript/05_experimental_setup.md` §5.3 and `manuscript/06_reproducibility.md`
+`docs/manuscript/05_experimental_setup.md` §5.3 and `docs/manuscript/06_reproducibility.md`
 §6.3 all deliberately defer their numbers to it *instead of* quoting them. But
 its path says `_generated` and nothing generates it:
 `grep -rn "COUNTS" tests/ scripts/ src/` returns one documentation link in
@@ -102,16 +102,16 @@ metrics already get.
 **D1 — five sites still condition the `mission_io` integration on a package
 that already exists.** `../bond-utilities/src/bond_utilities/mission_io.py` is
 on disk with `record_provenance_outcome` at line 153, but
-`manuscript/07_scope_and_related_work.md:53` says "will delegate to it once it
-ships", `manuscript/04_conclusion.md:19` says "until it ships",
+`docs/manuscript/07_scope_and_related_work.md:53` says "will delegate to it once it
+ships", `docs/manuscript/04_conclusion.md:19` says "until it ships",
 `docs/architecture.md:147` says "until `bond-utilities` ships",
 `src/bond_orchestrator/provenance.py:3-4` says "once that package lands", and
-`manuscript/layer_contract.yaml:33` says "not yet wired". The real blocker is
+`docs/manuscript/layer_contract.yaml:33` says "not yet wired". The real blocker is
 that nobody has written the delegation, plus the schema mismatch in V1 — not
 the sibling's absence. Stating a discharged blocker hides the live one.
 *Done when:* none of those five sites conditions the integration on the
 package's existence, and each names the actual blocker.
-*Command:* `grep -rn "ships\|package lands\|not yet wired" manuscript/ docs/ src/` — the
+*Command:* `grep -rn "ships\|package lands\|not yet wired" docs/ src/` — the
 only surviving hits should be the two unrelated senses at `docs/architecture.md:38`
 and `docs/architecture.md:161` ("the three DAG shapes the package ships", "Each
 film package ships `src/<slug>/mission.py`"). Today it also returns the five sites
@@ -221,13 +221,13 @@ orchestrator change, proven by a test that imports it from `bond_coordinator`.
   make the gate hollow in a worse way. Honest scope: un-forked *narrative* text
   — exactly the class of defect that produced the old `STANDALONE.md` fork guide
   — is **not** gated and remains a review responsibility. This is stated in
-  `manuscript/06_reproducibility.md` §6.2 and in the test module docstring rather
+  `docs/manuscript/06_reproducibility.md` §6.2 and in the test module docstring rather
   than letting the narrower gate read as equivalent to the broken `rg` one-liner
   it replaced.
 - **Four files still contain the retracted DOI and repository strings inside
   explanatory comments**, as a deliberate audit trail of what was removed and
-  why: `manuscript/config.yaml:34-36`, `CITATION.cff:4-5`,
-  `manuscript/references.bib:87`, `STANDALONE.md:33-35`. No *declared value*
+  why: `docs/manuscript/config.yaml:34-36`, `CITATION.cff:4-5`,
+  `docs/manuscript/references.bib:87`, `STANDALONE.md:33-35`. No *declared value*
   carries them, and the machine-readable sidecars (`codemeta.json`,
   `.zenodo.json`) were stripped of the literals so nothing can re-ingest them. A
   naive full-text `grep 20417136` therefore returns four hits that are **not**
@@ -308,8 +308,8 @@ trusting them.
   "mission_io-equivalent", "schema-identical stand-in", "drop-in equivalent",
   and "until it ships / once that package lands / will delegate once it ships"
   site in `README.md`, `AGENTS.md`, `src/AGENTS.md`, `src/__init__.py`,
-  `src/provenance.py`, `manuscript/00_abstract.md`, `manuscript/02_methodology.md`,
-  `manuscript/04_conclusion.md` and `docs/architecture.md` now states the
+  `src/provenance.py`, `docs/manuscript/00_abstract.md`, `docs/manuscript/02_methodology.md`,
+  `docs/manuscript/04_conclusion.md` and `docs/architecture.md` now states the
   truth: `provenance.py` is an independent, **non-delegating** writer whose
   schema differs from `mission_io`'s, and the schema mapping is the real
   blocker (V1/E6). `AGENTS.md`'s `bond-utilities` integration row now reads
@@ -415,7 +415,7 @@ payload's `aggregate_sha256 2e8fa087be…` is untouched; `--check` is green afte
 **W4 — recorded, not swept.** (a) Nine prose/command copies of the template-era path
 `projects/working/bond/bond-orchestrator/` are corrected to true statements (`AGENTS.md` ×2,
 `.agents/skills/bond-orchestrator/SKILL.md`, `README.md`'s film-package snippet, `STANDALONE.md` ×2,
-`docs/AGENTS.md`, `docs/testing_philosophy.md`, `manuscript/AGENTS.md`); the README snippet's
+`docs/AGENTS.md`, `docs/testing_philosophy.md`, `docs/manuscript/AGENTS.md`); the README snippet's
 replacement (`Path("..").resolve()`) is verified against the live tree, where it resolves the three
 film packages this suite binds. (b) The eight `source:` records in `data/claim_ledger.yaml` keep that
 path deliberately: each names the tree its claim was measured against, so they are provenance

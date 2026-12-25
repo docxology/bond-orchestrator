@@ -8,15 +8,27 @@ on:
 permissions:
   contents: read
 
+# Every `uses:` entry and every sibling film checkout is pinned to a full
+# commit SHA so the gate is reproducible and cannot execute unreviewed sibling
+# code. Update the pins deliberately (see docs/package-maintenance.md) when a
+# film revision or action release is adopted.
+#
+# Pinned film revisions (2026-12-24):
+#   bond-goldfinger    171b6a41724b733f7b53fd455ee1cdbe3e4fe39d
+#   bond-goldeneye     29988cf6cbed836cdc2257a70f526e5ab9058415
+#   bond-no_time_to_die 8a1193e28fbe92b2eed2f4d1dfac9d3f86d1f4ea
+#   bond-spectre       f11b772f0507d69a96cc6231d5cbbe36d3603882
+
 jobs:
   gates:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - name: Check out bond-orchestrator
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           path: bond-orchestrator
+          persist-credentials: false
 
       # tests/test_film_binding.py resolves its sibling film packages from the
       # workspace root (Path(__file__).resolve().parents[2]) and deliberately
@@ -24,31 +36,39 @@ jobs:
       # public film repositories out beside the orchestrator so the gate runs
       # unchanged in CI and in a clean local checkout of the BOND suite.
       - name: Check out bond-goldfinger
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           repository: docxology/bond-goldfinger
+          ref: 171b6a41724b733f7b53fd455ee1cdbe3e4fe39d
           path: bond-goldfinger
+          persist-credentials: false
 
       - name: Check out bond-goldeneye
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           repository: docxology/bond-goldeneye
+          ref: 29988cf6cbed836cdc2257a70f526e5ab9058415
           path: bond-goldeneye
+          persist-credentials: false
 
       - name: Check out bond-no_time_to_die
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           repository: docxology/bond-no_time_to_die
+          ref: 8a1193e28fbe92b2eed2f4d1dfac9d3f86d1f4ea
           path: bond-no_time_to_die
+          persist-credentials: false
 
       - name: Check out bond-spectre
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           repository: docxology/bond-spectre
+          ref: f11b772f0507d69a96cc6231d5cbbe36d3603882
           path: bond-spectre
+          persist-credentials: false
 
       - name: Install uv
-        uses: astral-sh/setup-uv@v5
+        uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86 # v5
         with:
           enable-cache: true
 
