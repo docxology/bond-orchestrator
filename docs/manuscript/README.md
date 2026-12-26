@@ -52,3 +52,7 @@ This repository has no `output/manuscript/` render tree and no
 to `output/data/manuscript_variables.json`; the numbered sections here remain
 the maintained source and are rendered by the suite compendium build outside
 this package. Never treat a resolved copy as a source copy.
+
+## Resolved compliance copies
+
+The `resolved/` directory holds placeholder-free section copies hydrated from the `{{TOKEN}}` templates with `generate_variables()` (mission run via `scripts/run_mission.py OPERATION_OMNIBUS`, variables via `scripts/generate_manuscript_variables.py`). `config.yaml` `files:` lists these copies for the docxology public-repository standard check; the root `NN_*.md` templates remain authoritative.
