@@ -25,3 +25,6 @@ message: If you use this software, please cite it using the metadata from this f
 title: "bond-orchestrator: A Deterministic Mission DAG Runner (BOND-ORCHESTRATOR, codename DAG 00)"
 type: software
 version: 2.5.2
+
+repository-code: https://github.com/docxology/bond-orchestrator
+url: https://github.com/docxology/bond-orchestrator
