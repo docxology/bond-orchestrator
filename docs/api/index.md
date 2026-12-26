@@ -1,4 +1,4 @@
-# API index — compliance-bond-orchestrator
+# API index — bond-orchestrator
 
 Generated-by-hand starting point; refine with the repository's real public API.
 

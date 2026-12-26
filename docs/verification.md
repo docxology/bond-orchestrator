@@ -1,4 +1,4 @@
-# Verification — compliance-bond-orchestrator
+# Verification — bond-orchestrator
 
 Run these checks from a clean checkout:
 

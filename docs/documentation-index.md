@@ -1,4 +1,4 @@
-# Documentation index — compliance-bond-orchestrator
+# Documentation index — bond-orchestrator
 
 | Document | Purpose |
 | --- | --- |
