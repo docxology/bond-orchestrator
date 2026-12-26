@@ -4,11 +4,11 @@ Regenerated whenever the suite changes; never hardcode these numbers in prose
 (they drift faster than the docs touching them). Everything below was read out
 of an actual gate run — no figure here is estimated or rounded.
 
-## Test suite (measured 2026-12-24, round-2 remediation pass)
+## Test suite (measured 2026-12-26, skyfall V3 round-trip pass)
 
 | Metric | Value |
 |---|---|
-| Tests passing | 205 |
+| Tests passing | 209 |
 | Tests skipped / failed | 0 / 0 |
 | Statements in `src/` | 923 |
 | Statements missed | 0 |
@@ -32,6 +32,12 @@ come from `coverage json`. The 13 partial branches are the `...` bodies of the
 `MissionProvider` Protocol stubs (10) plus three defensive fall-throughs in
 runner/adapter checkpoint handling (3): structural, not logic gaps. See
 `docs/testing_philosophy.md`.
+
+The skyfall V3 round-trip pass added 3 real-film tests
+(`tests/test_film_binding.py::TestRealSkyfallRoundTrip`: discovery/binding,
+all five lifecycle stages with 6 executed plan steps and PASS verdict, and
+lookup + execution of all six skyfall gadgets), 205 → **209** total; no
+`src/` change, so statements and coverage are unchanged.
 
 The round-2 remediation pass added 4 tests (201 → **205**) and 36 statements
 (887 → 923): up-front provider coverage validation before execution,
