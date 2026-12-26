@@ -11,6 +11,7 @@ Layer 3 mission DAG runner of the BOND suite.
 |---|---|
 | [`AGENTS.md`](AGENTS.md) | The index and technical conventions for this directory; reading order; REQUIRED-vs-convention path table |
 | [`agent_instructions.md`](agent_instructions.md) | Seven hard rules for any agent modifying this package, plus the verification checklist |
+| [`api/README.md`](api/README.md) | Public `bond_orchestrator` modules, script CLIs, and generated index ([agent notes](api/AGENTS.md)) |
 | [`architecture.md`](architecture.md) | Module-by-module inventory of `src/`, how the pieces compose in one run, the frozen `bond_api` binding, checkpoint schema, CLI surface, frozen-surface list |
 | [`protocol.md`](protocol.md) | The runner-side `MissionProvider` contract: data model, five methods, conformance rules |
 | [`testing_philosophy.md`](testing_philosophy.md) | Why there are no mocks and what the stand-ins actually are; coverage mechanics; per-file coverage map |

@@ -40,6 +40,9 @@ bond-api = { path = "vendor/bond-api" }
 dev = [
     "pytest>=7.4.0",
     "pytest-cov>=4.1.0",
+    "mypy>=1.10.0",
+    "ruff>=0.6.0",
+    "types-PyYAML>=6.0",
     # tests/test_packaging.py parses this file; tomllib is stdlib only on 3.11+.
     "tomli>=2.0.0; python_version < '3.11'",
     # TEST-ONLY, not a dependency of this package's core. tests/test_film_binding.py
