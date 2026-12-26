@@ -37,3 +37,7 @@ To adopt a new film revision or action release:
    workflow header.
 3. Run the real-film gate locally against the same film checkouts
    (`uv run --extra dev pytest tests/test_film_binding.py -q`) before merging.
+4. Run `python3 scripts/check_film_pins.py` (or dispatch the scheduled/manual
+   `Report sibling film pin drift` workflow job) to list each sibling film's
+   current tag/head compared with its pinned SHA before deciding whether to
+   adopt a new revision.

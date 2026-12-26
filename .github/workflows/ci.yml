@@ -4,6 +4,9 @@ on:
   push:
     branches: [main]
   pull_request:
+  schedule:
+    - cron: "17 6 * * 1"
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -78,29 +81,39 @@ jobs:
 
       - name: Sync dev dependencies
         working-directory: bond-orchestrator
-        run: uv sync --extra dev
+        run: uv sync --locked --extra dev
 
       - name: Tests and coverage gate
         working-directory: bond-orchestrator
-        run: uv run --extra dev pytest tests/ --cov=src --cov-fail-under=90
+        run: uv run --no-sync pytest tests/ --cov=src --cov-fail-under=90
 
       - name: Vendor provenance check
         working-directory: bond-orchestrator
-        run: uv run python scripts/vendor.py --check
+        run: uv run --no-sync python scripts/vendor.py --check
 
       - name: Type check
         working-directory: bond-orchestrator
-        run: uvx mypy==2.5.0 src/ scripts/
+        run: uv run --no-sync mypy src/ scripts/
 
       - name: Lint (documented pre-existing baseline)
         working-directory: bond-orchestrator
         run: |
           set -euo pipefail
-          uvx ruff==0.17.8 check src/ scripts/ tests/ --output-format=json > ruff.json || true
+          uv run --no-sync ruff check src/ scripts/ tests/ --output-format=json > ruff.json || true
           count=$(python3 -c 'import json; print(len(json.load(open("ruff.json"))))')
           echo "ruff findings: ${count} (documented baseline: 28)"
           test "${count}" -le 28
 
       - name: Format check
         working-directory: bond-orchestrator
-        run: uvx ruff==0.17.8 format --check --line-length 120 src/ scripts/
+        run: uv run --no-sync ruff format --check --line-length 120 src/ scripts/
+
+  film-pin-drift:
+    name: Report sibling film pin drift
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Report film pin drift
+        run: python3 scripts/check_film_pins.py
