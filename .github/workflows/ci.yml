@@ -21,6 +21,7 @@ permissions:
 #   bond-goldeneye     29988cf6cbed836cdc2257a70f526e5ab9058415
 #   bond-no_time_to_die 8a1193e28fbe92b2eed2f4d1dfac9d3f86d1f4ea
 #   bond-spectre       f11b772f0507d69a96cc6231d5cbbe36d3603882
+#   bond-skyfall       1326214862e549f0d5d0cd40d8c1d92df575c0cc (skyfall V3 round-trip)
 
 jobs:
   gates:
@@ -68,6 +69,14 @@ jobs:
           repository: docxology/bond-spectre
           ref: f11b772f0507d69a96cc6231d5cbbe36d3603882
           path: bond-spectre
+          persist-credentials: false
+
+      - name: Check out bond-skyfall
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          repository: docxology/bond-skyfall
+          ref: 1326214862e549f0d5d0cd40d8c1d92df575c0cc
+          path: bond-skyfall
           persist-credentials: false
 
       - name: Install uv

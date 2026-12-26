@@ -42,8 +42,21 @@ REAL_FILMS = ("goldfinger", "spectre", "no_time_to_die")
 # The canonical OPERATION OMNIBUS chain, now that all three films are built.
 REAL_OMNIBUS_FILMS = ("goldfinger", "goldeneye", "no_time_to_die")
 
+#: Single-film round-trip target for the skyfall V3 integration (status in bond-skyfall#27).
+SKYFALL_FILM = "skyfall"
+
+#: The six frozen gadget names skyfall registers under its slug.
+SKYFALL_GADGETS = (
+    "intrusion_analyzer",
+    "traffic_detector",
+    "severance_planner",
+    "legacy_auditor",
+    "patch_scheduler",
+    "estate_planner",
+)
+
 #: Every film package this module requires, deduplicated and ordered.
-REQUIRED_FILMS = tuple(sorted(set(REAL_FILMS) | set(REAL_OMNIBUS_FILMS)))
+REQUIRED_FILMS = tuple(sorted(set(REAL_FILMS) | set(REAL_OMNIBUS_FILMS) | {SKYFALL_FILM}))
 
 
 #: Every film directory in the suite carries this prefix while the package
@@ -528,3 +541,61 @@ class TestRealFilmRetry:
         first = run_with_flaky()
         assert first["retries"][0]["attempts"] == 2
         assert run_with_flaky() == first
+
+
+def _skyfall_mission() -> Mission:
+    """A one-package mission over the real ``skyfall`` film provider."""
+    return Mission(
+        name="SKYFALL_ROUNDTRIP",
+        packages=(
+            MissionPackage(
+                id=SKYFALL_FILM,
+                title="SKYFALL",
+                objective="assess the SILVA threat surfaces",
+            ),
+        ),
+    )
+
+
+class TestRealSkyfallRoundTrip:
+    """V3 round-trip: the orchestrator binds skyfall, runs five stages, looks up six gadgets."""
+
+    def test_skyfall_provider_is_discovered_and_bound(self) -> None:
+        adapters = load_film_providers((SKYFALL_FILM,), BOND)
+        assert set(adapters) == {SKYFALL_FILM}
+        assert isinstance(adapters[SKYFALL_FILM], FilmProviderAdapter)
+        assert adapters[SKYFALL_FILM]._provider.film == SKYFALL_FILM  
+
+    def test_skyfall_runs_all_five_stages(self) -> None:
+        adapters = load_film_providers((SKYFALL_FILM,), BOND)
+        report = MissionRunner(adapters).run(_skyfall_mission())
+        assert report.order == (SKYFALL_FILM,)
+        assert report.all_verdicts_pass()
+        # Five lifecycle stages all produced real records.
+        assert len(report.briefs) == 1
+        assert len(report.recon) == 1
+        assert report.recon[0].findings, "skyfall recon must produce findings"
+        assert len(report.plans) == 1
+        assert len(report.plans[0].steps) == 6, "six planned analyses (five domains + verify)"
+        assert len(report.executions) == 6
+        assert {result.outcome for result in report.executions} == {"success"}
+        assert len(report.debriefs) == 1
+        assert report.debriefs[0].verdict == "pass"
+        assert report.debriefs[0].assessment
+        assert f"* {SKYFALL_FILM}: PASS" in report.consolidated_debrief()
+
+    def test_skyfall_six_gadgets_look_up_and_execute(self) -> None:
+        from importlib import import_module
+
+        from bond_api.registry import GadgetRegistry  # lazy: bond-api only when binding
+
+        load_film_providers((SKYFALL_FILM,), BOND)
+        mission_module = import_module(f"{SKYFALL_FILM}.mission")
+        registry = GadgetRegistry()
+        # skyfall's frozen gadget surface is the module-level register_gadgets().
+        mission_module.register_gadgets(registry)  # type: ignore[attr-defined]
+        assert registry.gadgets_for(SKYFALL_FILM) == SKYFALL_GADGETS
+        for gadget_name in SKYFALL_GADGETS:
+            payload = registry.lookup(SKYFALL_FILM, gadget_name)
+            assert callable(payload), gadget_name
+            assert payload() is not None, gadget_name
