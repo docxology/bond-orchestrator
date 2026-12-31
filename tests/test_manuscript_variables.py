@@ -7,8 +7,12 @@ import re
 from pathlib import Path
 
 import pytest
+import yaml
 
-from bond_orchestrator.manuscript_variables import generate_variables
+from bond_orchestrator.manuscript_variables import REPORT_RELATIVE_PATH, generate_variables, write_resolved_sections
+from bond_orchestrator.missions import OPERATION_DIAMOND, OPERATION_OMNIBUS
+from bond_orchestrator.provenance import write_mission_report
+from bond_orchestrator.runner import MissionRunner
 
 MINIMAL_CONFIG = """\
 identity:
@@ -231,6 +235,87 @@ class TestWithReport:
         assert variables["RESULT_ALL_VERDICTS_PASS"] == "FAIL"
 
 
+class TestResolvedSections:
+    @pytest.fixture
+    def project(self, tmp_path: Path, omnibus_runner: MissionRunner) -> Path:
+        """Start with a real report and a previous tracked copy."""
+        root = _make_project(tmp_path)
+        manuscript = root / "docs" / "manuscript"
+        (manuscript / "config.yaml").write_text(MINIMAL_CONFIG + "files: [resolved/00_abstract.md]\n")
+        (manuscript / "00_abstract.md").write_text("{{RESULT_ALL_VERDICTS_PASS}}")
+        (manuscript / "resolved").mkdir()
+        (manuscript / "resolved" / "00_abstract.md").write_bytes(b"previous")
+        write_mission_report(omnibus_runner.run(OPERATION_OMNIBUS), root / REPORT_RELATIVE_PATH)
+        return root
+
+    def test_incomplete_evidence_cannot_replace_sections(self, project: Path) -> None:
+        path = project / REPORT_RELATIVE_PATH
+        report = json.loads(path.read_text())
+        mission = report["mission"]
+        order = report["order"]
+        debriefs = report["debriefs"]
+        for invalid in (
+            None,
+            {},
+            {**report, "mission": {**mission, "name": "OPERATION_SINGLET"}},
+            {**report, "mission": {**mission, "packages": mission["packages"][:-1]}},
+            {**report, "order": order[:-1]},
+            {**report, "order": order[::-1]},
+            {**report, "stage_plan": None},
+            {**report, "executions": None},
+            {**report, "executions": []},
+            {**report, "retries": [{"package_id": "spectre"}]},
+            {**report, "recon": [{**report["recon"][0], "outputs": None}, *report["recon"][1:]]},
+            {**report, "debriefs": []},
+            {**report, "debriefs": debriefs[:-1]},
+            {**report, "debriefs": [debriefs[1], *debriefs[1:]]},
+            {**report, "debriefs": [{**debriefs[0], "verdict": ""}, *debriefs[1:]]},
+        ):
+            path.write_text(json.dumps(invalid))
+            with pytest.raises(ValueError, match="mission_report.json"):
+                write_resolved_sections(project)
+            assert (project / "docs/manuscript/resolved/00_abstract.md").read_bytes() == b"previous"
+
+    @pytest.mark.parametrize(
+        "invalid", ["mission: null\n", MINIMAL_CONFIG.replace("goldeneye", "spectre")], ids=["missing", "mismatched"]
+    )
+    def test_configured_package_list_must_match(self, project: Path, invalid: str) -> None:
+        config = project / "docs/manuscript/config.yaml"
+        config.write_text(invalid + "files: [resolved/00_abstract.md]\n")
+        with pytest.raises(ValueError, match="config.yaml"):
+            write_resolved_sections(project)
+        assert (project / "docs/manuscript/resolved/00_abstract.md").read_bytes() == b"previous"
+
+    def test_execution_order_can_differ_from_declaration(self, project: Path, diamond_runner: MissionRunner) -> None:
+        config = project / "docs/manuscript/config.yaml"
+        data = yaml.safe_load(config.read_text())
+        data["mission"].update(name=OPERATION_DIAMOND.name, packages=list(OPERATION_DIAMOND.package_ids()))
+        config.write_text(yaml.safe_dump(data))
+        report = diamond_runner.run(OPERATION_DIAMOND)
+        assert report.order != OPERATION_DIAMOND.package_ids()
+        write_mission_report(report, project / REPORT_RELATIVE_PATH)
+        variables = write_resolved_sections(project)
+        assert variables["RESULT_EXECUTION_ORDER"] == " → ".join(report.order)
+
+    def test_nonpassing_evidence_is_preserved(self, project: Path) -> None:
+        path = project / REPORT_RELATIVE_PATH
+        report = json.loads(path.read_text())
+        report["debriefs"][0]["verdict"] = "conditional"
+        path.write_text(json.dumps(report))
+        variables = write_resolved_sections(project)
+        assert variables["RESULT_ALL_VERDICTS_PASS"] == "FAIL"
+        assert (project / "docs/manuscript/resolved/00_abstract.md").read_text() == "FAIL"
+
+    def test_invalid_later_path_cannot_overwrite_template_or_earlier_copy(self, project: Path) -> None:
+        manuscript = project / "docs/manuscript"
+        config = manuscript / "config.yaml"
+        config.write_text(MINIMAL_CONFIG + "files: [resolved/00_abstract.md, 00_abstract.md]\n")
+        with pytest.raises(ValueError, match="resolved/"):
+            write_resolved_sections(project)
+        assert (manuscript / "00_abstract.md").read_text() == "{{RESULT_ALL_VERDICTS_PASS}}"
+        assert (manuscript / "resolved/00_abstract.md").read_bytes() == b"previous"
+
+
 class TestLiveCrossReference:
     def test_all_manuscript_tokens_are_generated(self, project_root: Path) -> None:
         """Every {{TOKEN}} referenced in manuscript sections must be generated.
@@ -252,6 +337,16 @@ class TestLiveCrossReference:
         assert len(referenced) > 10, f"only {len(referenced)} tokens found; the gate would be near-vacuous"
         missing = sorted(referenced - set(generated))
         assert missing == [], f"manuscript tokens without generators: {missing}"
+
+    def test_counts_links_survive_resolution(self, project_root: Path) -> None:
+        """Check both the templates and the tracked copies against the same evidence."""
+        manuscript = project_root / "docs" / "manuscript"
+        evidence = project_root / "docs" / "_generated" / "COUNTS.md"
+        assert evidence.is_file()
+        for name in ("05_experimental_setup.md", "06_reproducibility.md"):
+            for path in (manuscript / name, manuscript / "resolved" / name):
+                links = re.findall(r"\]\(([^)]+/COUNTS\.md)\)", path.read_text(encoding="utf-8"))
+                assert [(path.parent / link).resolve() for link in links] == [evidence.resolve()]
 
     def test_section_5_4_surface_tokens_match_the_mission_registry(self, project_root: Path) -> None:
         """§5.4's table values are the registry's, hand-checked against it.

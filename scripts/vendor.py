@@ -9,7 +9,7 @@ upstream, so the edit belongs upstream and is re-copied with ``--refresh``.
 (``tests/test_vendor_provenance.py``), so a copy that drifts turns that repository red.
 
     scripts/vendor.py --check
-    scripts/vendor.py --refresh --from <upstream checkout> [--sha <commit>]
+    scripts/vendor.py --refresh --package <name> --from <upstream checkout> [--sha <commit>]
     scripts/vendor.py --refresh            # re-seal the checker hash; refuses on drift
 
 Only recorded paths are copied and checked. Artefacts the build writes into the
@@ -44,6 +44,10 @@ REQUIRED = (
 )
 #: The project metadata a `directory` source is resolved from, at the copy's root.
 METADATA_FILES = ("pyproject.toml", "LICENSE", "README.md")
+# Keep local README links usable without copying entire upstream trees.
+REQUIRED_DOCS: dict[str, tuple[str, ...]] = {
+    "bond-api": ("TODO.md",),
+}
 
 
 def default_module_path(distribution: str) -> str:
@@ -113,6 +117,23 @@ class Manifest:
             checker_sha256=str(raw.get("checker_sha256", "")),
         )
 
+    def metadata_files(self, root: Path) -> list[str]:
+        """Require the linked documents before replacing any files in a copy."""
+        names = [name for name in METADATA_FILES if (root / name).is_file()]
+        for name in REQUIRED_DOCS.get(self.package, ()):
+            if not (root / name).is_file():
+                raise SystemExit(f"{root / name}: missing required documentation")
+            names.append(name)
+        return names
+
+    def unrecorded_docs(self) -> list[str]:
+        """A checker reseal cannot attest to a newly added document."""
+        return [
+            name
+            for name in REQUIRED_DOCS.get(self.package, ())
+            if name not in self.copied_paths or name not in self.sha256
+        ]
+
     def module_tree(self) -> list[str]:
         tree = self.directory / self.module_path
         if not tree.is_dir():
@@ -145,7 +166,7 @@ there.
 **Refreshing.** Re-copy from a clean upstream checkout and re-record:
 
 ```bash
-scripts/vendor.py --refresh --from <path to a {self.package} checkout> [--sha <commit>]
+scripts/vendor.py --refresh --package {self.package} --from <upstream checkout> [--sha <commit>]
 ```
 
 Edits belong upstream. A change made here is caught by
@@ -156,7 +177,7 @@ this package's own gate.
 
 def record(manifest: Manifest) -> None:
     """Write the manifest and its human note from the copy as it stands on disk."""
-    names = sorted([name for name in METADATA_FILES if (manifest.directory / name).is_file()] + manifest.module_tree())
+    names = sorted(manifest.metadata_files(manifest.directory) + manifest.module_tree())
     hashes = {name: sha256(manifest.directory / name) for name in names}
     manifest.copied_paths = names
     manifest.sha256 = hashes
@@ -190,7 +211,7 @@ def manifests() -> list[Manifest]:
 
 def check_one(manifest: Manifest) -> list[str]:
     """The findings for one vendored copy; an empty list means it matches its record."""
-    findings: list[str] = []
+    findings = [f"{name}: missing from the record" for name in manifest.unrecorded_docs()]
     for name, digest in sorted(manifest.sha256.items()):
         path = manifest.directory / name
         if not path.is_file():
@@ -281,7 +302,7 @@ def refresh_from(
     if not (source / manifest.module_path).is_dir():
         raise SystemExit(f"{source}: does not look like a {manifest.package} checkout")
     manifest.sha = source_sha(source, given)
-    wanted = [name for name in METADATA_FILES if (source / name).is_file()]
+    wanted = manifest.metadata_files(source)
     tree = source / manifest.module_path
     wanted += sorted(str(path.relative_to(source)) for path in tree.rglob("*") if path.is_file())
     for name in wanted:
@@ -300,7 +321,7 @@ def reseal() -> int:
     """Re-record the checker hash after a deliberate change; refuse on drift."""
     found = manifests()
     for manifest in found:
-        drifted = [
+        drifted = manifest.unrecorded_docs() + [
             name
             for name, digest in sorted(manifest.sha256.items())
             if not (manifest.directory / name).is_file() or sha256(manifest.directory / name) != digest

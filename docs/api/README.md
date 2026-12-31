@@ -27,8 +27,8 @@ This directory documents the public API surface of `bond-orchestrator`:
 | Script | Contract |
 | --- | --- |
 | `scripts/run_mission.py [list|plan|run]` | List missions, print a stage plan, or execute a real film mission with checkpoint/provenance output |
-| `scripts/generate_manuscript_variables.py [--allow-draft]` | Hydrate manuscript tokens from config and mission output receipts |
-| `scripts/vendor.py --check` | Verify vendored `bond-api`/`bond-utilities` copies match their declared upstream provenance |
+| `scripts/generate_manuscript_variables.py` | Write the token map. Use `--allow-draft` for missing results or `--write-resolved` to [regenerate tracked copies](../manuscript/README.md#regenerate-the-resolved-sections) from a report |
+| `scripts/vendor.py --check` | Check the vendored `bond-api` files and linked backlog against their provenance |
 | `scripts/check_film_pins.py` | Report when sibling film tags/heads differ from the SHA pins in `.github/workflows/ci.yml` (scheduled/manual workflow job) |
 
 See [package maintenance](../package-maintenance.md) for dependency pins,

@@ -3,9 +3,13 @@
 from __future__ import annotations
 
 import json
+import os
+import shutil
 import subprocess
 import sys
 from pathlib import Path
+
+from bond_orchestrator.manuscript_variables import load_project_config
 
 
 def _run_script(project_root: Path, *args: str) -> subprocess.CompletedProcess[str]:
@@ -48,6 +52,53 @@ class TestRunMissionScript:
 
 
 class TestGenerateManuscriptVariablesScript:
+    def test_resolved_sections_require_the_configured_mission(self, project_root: Path, tmp_path: Path) -> None:
+        """Use the real CLI and shared report path without writing to the tracked manuscript."""
+        source = project_root / "docs/manuscript"
+        manuscript = tmp_path / "docs/manuscript"
+        (manuscript / "resolved").mkdir(parents=True)
+        shutil.copyfile(source / "config.yaml", manuscript / "config.yaml")
+        files = load_project_config(tmp_path)["files"]
+        assert len(files) == 9
+        for name in files:
+            template = Path(name).name
+            shutil.copyfile(source / template, manuscript / template)
+            (manuscript / name).write_bytes(b"previous")
+
+        script = tmp_path / "scripts/generate_manuscript_variables.py"
+        script.parent.mkdir()
+        shutil.copyfile(project_root / "scripts" / script.name, script)
+
+        def resolve() -> subprocess.CompletedProcess[str]:
+            return subprocess.run(
+                [sys.executable, str(script), "--write-resolved"],
+                cwd=tmp_path,
+                env={**os.environ, "PYTHONPATH": str(project_root / "src")},
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+
+        data = tmp_path / "output/data"
+        tokens = data / "manuscript_variables.json"
+        singlet = _run_script(project_root, "OPERATION_SINGLET", "--output-dir", str(data))
+        assert singlet.returncode == 0, singlet.stderr
+        rejected = resolve()
+        assert rejected.returncode == 2
+        assert "mission_report.json" in rejected.stderr and "OPERATION_OMNIBUS" in rejected.stderr
+        assert all((manuscript / name).read_bytes() == b"previous" for name in files)
+        assert not tokens.exists()
+
+        omnibus = _run_script(project_root, "OPERATION_OMNIBUS", "--output-dir", str(data))
+        assert omnibus.returncode == 0, omnibus.stderr
+        accepted = resolve()
+        assert accepted.returncode == 0, accepted.stderr
+        variables = json.loads(tokens.read_text())
+        assert variables["CONFIG_MISSION_NAME"] == "OPERATION_OMNIBUS"
+        assert variables["RESULT_EXECUTION_ORDER"] == "goldfinger → goldeneye → no_time_to_die"
+        for name in files:
+            assert (manuscript / name).read_bytes() == (source / name).read_bytes(), name
+
     def test_draft_mode_writes_token_map(self, project_root: Path) -> None:
         result = subprocess.run(
             [sys.executable, "scripts/generate_manuscript_variables.py", "--allow-draft"],
@@ -62,3 +113,14 @@ class TestGenerateManuscriptVariablesScript:
         # config-derived tokens are always resolved; result tokens resolve when
         # output/data/mission_report.json exists and fall back to N/A otherwise
         assert "RESULT_EXECUTION_ORDER" in variables
+
+        # Draft placeholders cannot be published to the tracked compliance copies.
+        rejected = subprocess.run(
+            [sys.executable, "scripts/generate_manuscript_variables.py", "--allow-draft", "--write-resolved"],
+            cwd=project_root,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        assert rejected.returncode == 2
+        assert "--write-resolved" in rejected.stderr and "--allow-draft" in rejected.stderr

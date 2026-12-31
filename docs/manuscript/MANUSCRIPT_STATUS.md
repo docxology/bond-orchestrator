@@ -21,8 +21,10 @@ the project's authored technical report, not a publication edition.
 
 `docs/manuscript/` — canonical and maintained. This repository has no
 `output/manuscript/` render tree: `scripts/generate_manuscript_variables.py`
-writes only the template-token map to `output/data/manuscript_variables.json`, and
-the suite compendium build outside this package renders the sections. There is
+writes `output/data/manuscript_variables.json` by default. Its
+[`--write-resolved` option](README.md#regenerate-the-resolved-sections)
+also rebuilds the tracked compliance copies. The suite compendium build
+outside this package renders the sections separately. There is
 no `_template_resources/` fixture; `output/` data is generated, never a source
 copy.
 

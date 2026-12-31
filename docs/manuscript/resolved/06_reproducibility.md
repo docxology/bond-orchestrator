@@ -71,4 +71,4 @@ gated and remains a review responsibility.
 For OPERATION_OMNIBUS (version 2.5.2, first author
 Daniel Ari Friedman) the all-verdicts outcome was
 **PASS**. Live test counts and measured coverage are
-tracked in [`docs/_generated/COUNTS.md`](../_generated/COUNTS.md).
+tracked in [`docs/_generated/COUNTS.md`](../../_generated/COUNTS.md).

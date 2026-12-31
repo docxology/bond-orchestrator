@@ -11,11 +11,13 @@ when the report is absent; ``--allow-draft`` falls back to ``"N/A"``.
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 from typing import Any, cast
 
 import yaml
 
+from .graph import build_film_graph
 from .missions import MISSION_NAMES, MISSIONS
 from .planning import build_stage_plan
 from .protocol import Mission
@@ -43,6 +45,28 @@ def generate_variables(project_root: Path, require_outputs: bool = True) -> dict
         Mapping of manuscript token name to resolved string value.
     """
     config = load_project_config(project_root)
+    report_path = project_root / REPORT_RELATIVE_PATH
+    report = _read_report(report_path) if require_outputs or report_path.exists() else None
+    return _variables_from_inputs(config, report)
+
+
+def _read_report(path: Path) -> dict[str, Any]:
+    """Read the report once so validation and rendering use the same evidence."""
+    try:
+        report = json.loads(path.read_text(encoding="utf-8"))
+    except FileNotFoundError as exc:
+        raise FileNotFoundError(
+            f"mission report missing at {path}. Run "
+            "`uv run python scripts/run_mission.py OPERATION_OMNIBUS` first "
+            "(or pass --allow-draft for an early draft)"
+        ) from exc
+    if not isinstance(report, dict):
+        raise ValueError(f"expected a mission report object in {path}")
+    return report
+
+
+def _variables_from_inputs(config: dict[str, Any], report: dict[str, Any] | None) -> dict[str, str]:
+    """Derive the token map from the supplied inputs without reading them again."""
     paper = cast(dict[str, Any], config["paper"])
     identity = cast(dict[str, Any], config.get("identity", {}))
     mission = cast(dict[str, Any], config.get("mission", {}))
@@ -65,9 +89,7 @@ def generate_variables(project_root: Path, require_outputs: bool = True) -> dict
         **_mission_surface_tokens(),
     }
 
-    report_path = project_root / REPORT_RELATIVE_PATH
-    if report_path.exists():
-        report = cast(dict[str, Any], json.loads(report_path.read_text()))
+    if report is not None:
         debriefs = cast(list[dict[str, Any]], report.get("debriefs", []))
         all_pass = all(str(d.get("verdict", "")) == "pass" for d in debriefs)
         stage_plan = cast(dict[str, Any] | None, report.get("stage_plan"))
@@ -82,12 +104,6 @@ def generate_variables(project_root: Path, require_outputs: bool = True) -> dict
                 **_results_tokens(report),
                 **_dag_figure(report),
             }
-        )
-    elif require_outputs:
-        raise FileNotFoundError(
-            f"mission report missing at {report_path}; run "
-            "`uv run python scripts/run_mission.py OPERATION_OMNIBUS` first "
-            "(or pass --allow-draft for an early draft)"
         )
     else:
         variables.update(
@@ -106,6 +122,72 @@ def generate_variables(project_root: Path, require_outputs: bool = True) -> dict
                 "RESULT_DAG_FIGURE": "N/A",
             }
         )
+    return variables
+
+
+def _validate_resolution_report(config: dict[str, Any], report: dict[str, Any]) -> None:
+    """Require the configured mission and its measured results before publishing sections."""
+    configured = config.get("mission")
+    if not isinstance(configured, dict):
+        raise ValueError("config.yaml must specify the manuscript mission")
+    name = configured.get("name")
+    mission = MISSIONS.get(name) if isinstance(name, str) else None
+    if mission is None or configured.get("packages") != list(mission.package_ids()):
+        raise ValueError(f"config.yaml must identify a registered mission and its package IDs, got {name!r}")
+    if report.get("mission") != mission.as_dict():
+        raise ValueError(
+            f"mission_report.json does not match {name} and its packages. Run scripts/run_mission.py {name}"
+        )
+
+    # Declaration order and topological execution order can differ.
+    order = list(build_film_graph(mission.packages).topological_order())
+    if report.get("order") != order:
+        raise ValueError(f"mission_report.json must contain the full execution order for {name}")
+    if report.get("stage_plan") != build_stage_plan(mission).as_dict():
+        raise ValueError(f"mission_report.json must contain the stage plan for {name}")
+
+    # The token-only fallbacks for missing data cannot serve as measured evidence.
+    for field in ("recon", "executions", "retries", "debriefs"):
+        rows = report.get(field)
+        if not isinstance(rows, list) or any(
+            not isinstance(row, dict) or row.get("package_id") not in order for row in rows
+        ):
+            raise ValueError(f"mission_report.json has missing or mismatched {field} for {name}")
+        if field in ("recon", "debriefs") and [row["package_id"] for row in rows] != order:
+            raise ValueError(f"mission_report.json must include {field} for each package in execution order")
+    if any(not isinstance(row.get("outputs"), dict) for row in report["recon"]):
+        raise ValueError("mission_report.json is missing recon outputs")
+    if {row["package_id"] for row in report["executions"]} != set(order):
+        raise ValueError(f"mission_report.json is missing execution results for a package in {name}")
+    for debrief in report["debriefs"]:
+        verdict = debrief.get("verdict")
+        if verdict not in ("pass", "fail", "conditional") or not isinstance(debrief.get("metrics"), dict):
+            raise ValueError(f"mission_report.json has an incomplete debrief for {debrief['package_id']}")
+
+
+def write_resolved_sections(project_root: Path) -> dict[str, str]:
+    """Write the configured copies from a matching report and return the same token map."""
+    config = load_project_config(project_root)
+    report = _read_report(project_root / REPORT_RELATIVE_PATH)
+    _validate_resolution_report(config, report)
+    variables = _variables_from_inputs(config, report)
+    manuscript = (project_root / "docs" / "manuscript").resolve()
+    resolved = manuscript / "resolved"
+    sections: dict[Path, str] = {}
+    for name in config["files"]:
+        target = manuscript / name
+        if target.parent != resolved or target.resolve() != target or not target.match("[0-9][0-9]_*.md"):
+            raise ValueError(f"expected a resolved/NN_section.md manuscript path, got {name!r}")
+        source = manuscript / target.name
+        text = source.read_text(encoding="utf-8")
+        # Only these links cross the manuscript directory boundary.
+        text = text.replace("](../_generated/", "](../../_generated/")
+        sections[target] = re.sub(r"\{\{([A-Z0-9_]+)\}\}", lambda match: variables[match.group(1)], text)
+
+    # Check all templates and substitutions before updating any tracked copy.
+    resolved.mkdir(exist_ok=True)
+    for target, text in sections.items():
+        target.write_text(text, encoding="utf-8")
     return variables
 
 

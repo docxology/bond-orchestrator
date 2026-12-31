@@ -45,14 +45,25 @@ Prerequisites: Pandoc with `--citeproc`, a XeLaTeX installation, plus
 `config.yaml` and `references.bib` in this directory. Output:
 `docs/manuscript/working-draft.pdf`.
 
-## Generated output and fixture roles
+## Regenerate the resolved sections
 
-This repository has no `output/manuscript/` render tree and no
-`_template_resources/` fixture. The hydration script writes only the token map
-to `output/data/manuscript_variables.json`; the numbered sections here remain
-the maintained source and are rendered by the suite compendium build outside
-this package. Never treat a resolved copy as a source copy.
+The numbered templates in this directory are the maintained sources.
+The suite compendium build renders those templates separately. For the
+standalone checks, `config.yaml` lists placeholder-free copies under
+`resolved/`. Regenerate them from the repository root with a fresh mission
+report.
 
-## Resolved compliance copies
+```bash
+uv run python scripts/run_mission.py OPERATION_OMNIBUS
+uv run python scripts/generate_manuscript_variables.py --write-resolved
+python .github/scripts/check_manuscript.py
+```
 
-The `resolved/` directory holds placeholder-free section copies hydrated from the `{{TOKEN}}` templates with `generate_variables()` (mission run via `scripts/run_mission.py OPERATION_OMNIBUS`, variables via `scripts/generate_manuscript_variables.py`). `config.yaml` `files:` lists these copies for the docxology public-repository standard check; the root `NN_*.md` templates remain authoritative.
+The generator writes `output/data/manuscript_variables.json` by default.
+`--write-resolved` also substitutes the tokens in each configured section
+and adjusts links to [the measured counts](../_generated/COUNTS.md) for the
+extra directory level. All missions share the default report path. If you
+last ran another mission, rerun the configured mission first. The writer
+checks the mission definition, package IDs, execution order, stage plan
+and result records before replacing any copy. It excludes `--allow-draft`.
+Review changes to the tracked copies after regeneration.
