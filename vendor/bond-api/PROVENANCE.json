@@ -2,10 +2,11 @@
   "package": "bond-api",
   "module_path": "src/bond_api",
   "source_repository": "docxology/bond-api",
-  "sha": "c0362ff0c9d76f80578478b8309d0deba79835fe",
+  "sha": "82dc9b62e8745b8ea3b8a8de08b84af5f874e6bd",
   "copied_paths": [
     "LICENSE",
     "README.md",
+    "TODO.md",
     "pyproject.toml",
     "src/bond_api/__init__.py",
     "src/bond_api/capabilities.py",
@@ -18,6 +19,7 @@
   "sha256": {
     "LICENSE": "72f87c6cb562ffc6f870dc124d86b45ee0df5460e83fe8443d8e2ae65777e978",
     "README.md": "9d1ced7bec9317ce8acf4cb480ecad26f9d887d93c5a80fa38da9d641a55cc57",
+    "TODO.md": "b6fcb7669ffd8913ddbf540806630f802d9594672e1242a3e77216b0f2483e4a",
     "pyproject.toml": "286bafda78311e13cea74f66864a2c1582683f68fbaf9ba5c3358283d54e4334",
     "src/bond_api/__init__.py": "53af4a778c2634d63ef7533ba5e1ea10dd8a65af25ca2f03b35a12b2165531a1",
     "src/bond_api/capabilities.py": "f55946c243fcb1495edc1cf24258df0099b345ddfd02cdf6ecd3f2bf5f8fefc8",
@@ -27,6 +29,6 @@
     "src/bond_api/registry.py": "5184f9043420094c797ccb03782b83066703ebb190b64b86f8bdd91f42628bb7",
     "src/bond_api/serialization.py": "1ffe0eaa3d427e7a96716c2eeef13b0290103ba94cf0913644112a2610e17e4b"
   },
-  "aggregate_sha256": "2e8fa087be0431ad567cb2d99bd5474a9336ea68deb74743d8652a539dfe25bf",
-  "checker_sha256": "0372e5d88ed57410f3edb7e86ab1853bd508192144a74bbdd62b483ba3fa017f"
+  "aggregate_sha256": "835c1834b9ecffb75d6c119ced7500365a17471248300a849aee3301332462ce",
+  "checker_sha256": "417f62f85c9cd3713d4a688b6e04aba954ccdb30d485096164e25b59ac242b02"
 }
