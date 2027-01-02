@@ -106,9 +106,10 @@ This package is **not** infrastructure-free and does not claim to be.
   copy at `vendor/bond-api`). The pure core (`graph`, `planning`, `protocol`,
   `providers`, `retry`, `runner`, `provenance`, `missions`) never imports it;
   only `film_providers.py` does, lazily.
-- The real-film tests (`tests/test_film_binding.py`) read the sibling
-  `goldfinger/`, `goldeneye/`, `spectre/`, and `no_time_to_die/` package trees
-  directly. They are the sole evidence for manuscript §3.3 and they **fail
+- The real-film tests (`tests/test_film_binding.py`) read five sibling
+  checkouts: `bond-goldfinger`, `bond-goldeneye`, `bond-skyfall`, `bond-spectre`,
+  and `bond-no_time_to_die`. Use the revisions pinned in
+  [the CI workflow](.github/workflows/ci.yml) for the local verification gate. They are the sole evidence for manuscript §3.3 and they **fail
   loudly** — they do not skip — when those packages are absent. A fork that
   drops them must also drop the §3.3 claim.
 - Manuscript rendering (PDF/HTML/slides) is performed by the surrounding
