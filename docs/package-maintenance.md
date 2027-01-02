@@ -25,7 +25,8 @@ provide evidence about the documentation and package records.
 ## CI dependency pins
 
 [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) pins the orchestrator
-checkout, the four sibling film repositories, `actions/checkout`, and
+checkout, the five sibling film repositories (including `bond-skyfall`),
+`actions/checkout`, and
 `astral-sh/setup-uv` to full commit SHAs. Sibling checkouts set
 `persist-credentials: false` so the workflow does not leave credentials for
 imported film code.
