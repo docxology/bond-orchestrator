@@ -18,14 +18,14 @@ SRC_DIR = PROJECT_ROOT / "src"
 if str(SRC_DIR) not in sys.path:
     sys.path.insert(0, str(SRC_DIR))
 
-from bond_orchestrator.missions import (  # noqa: E402
+from bond_orchestrator.missions import (
     OPERATION_DIAMOND,
     OPERATION_OMNIBUS,
     OPERATION_SINGLET,
 )
-from bond_orchestrator.protocol import Mission, MissionProvider  # noqa: E402
-from bond_orchestrator.providers import REFERENCE_PROVIDERS  # noqa: E402
-from bond_orchestrator.runner import MissionRunner  # noqa: E402
+from bond_orchestrator.protocol import Mission, MissionProvider
+from bond_orchestrator.providers import REFERENCE_PROVIDERS
+from bond_orchestrator.runner import MissionRunner
 
 
 @pytest.fixture
